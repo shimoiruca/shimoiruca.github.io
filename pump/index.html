@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<title>ポンプ選定シミュレータ</title>
+<meta name="description" content="流量・揚程・配管条件から全揚程と運転点を計算し、ポンプを選ぶ学習用シミュレータ。損失水頭、性能曲線、保守の解説付き。">
+<link rel="canonical" href="https://shimoiruca.github.io/pump/">
+<meta name="claude:search" content="ポンプ選定シミュレータ。流量・揚程・配管条件を入力すると、全揚程、損失水頭、NPSH、運転点を計算し、学習用の架空ポンプから候補を選ぶ日本語の学習ツール。渦巻ポンプ・水中ポンプ・逆止弁6形式の3D分解モデル、誘導電動機の始動電流と運転電流のシミュレーション、オイラーの式・比速度・NPSH・水撃の理論と例題、ダルシー・ワイスバッハの式とムーディー線図、性能曲線の読み方、保守点検と故障診断、音声付き紹介動画のページがある。濃い青と赤の配色。Centrifugal pump sizing calculator and trainer.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@500;600&family=Zen+Kaku+Gothic+New:wght@400;500;700;900&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0a1624);--ink:light-dark(#10202f,#e8f0f7);--mut:light-dark(#4b5c6b,#a3b6c6);--line:light-dark(#cfd8df,#2a3d50);--fill:light-dark(#f2f4f3,#122437);--field:light-dark(#0c3f7c,#0b2c55);--pump:light-dark(#1565c0,#4c97ea);--sys:light-dark(#d4351c,#e8604a);--sysink:light-dark(#b02812,#ff9582);--num:Barlow,"Zen Kaku Gothic New",sans-serif}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.7 "Zen Kaku Gothic New","Hiragino Sans","Noto Sans JP",sans-serif;overflow-x:clip}
+h1,h2,h3,p,ul,ol,dl,dd{margin:0}h1,h2{font-weight:900;line-height:1.25;text-wrap:balance}h1{font-size:clamp(24px,3vw,34px)}h2{font-size:clamp(25px,3.2vw,36px)}h3{font-size:19px;font-weight:700;line-height:1.4}
+p{max-width:44em}b,strong{font-weight:700}.n{font-family:var(--num);font-weight:600;font-variant-numeric:tabular-nums}.mut{color:var(--mut)}small,.s{font-size:14px;line-height:1.6}
+.w{max-width:1240px;margin:auto;padding-inline:max(16px,3vw)}.band{padding-block:clamp(28px,4vw,56px)}.stk{display:grid;gap:16px;align-content:start}.two{display:grid;gap:clamp(24px,4vw,56px)}
+@media(min-width:900px){.two{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+button,select,input{font:inherit;color:inherit}button{cursor:pointer;min-height:44px;border:1px solid var(--line);background:var(--bg);border-radius:6px;padding:6px 14px;font-weight:500}button[aria-pressed=true],button[aria-selected=true]{background:var(--pump);border-color:var(--pump);color:light-dark(#fff,#06101b)}:focus-visible{outline:3px solid var(--sys);outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}input[type=range]{width:100%;height:44px;margin:0;accent-color:var(--sys)}
+table{border-collapse:collapse;width:100%;font-size:15px;line-height:1.5}th,td{text-align:left;padding:9px 10px 9px 0;border-bottom:1px solid var(--line);vertical-align:top}th{font-weight:700;font-size:14px}.scroll{overflow-x:auto}
+svg{display:block;width:100%}svg text{font-family:var(--num);font-size:13px;fill:var(--mut)}
+@media(max-width:600px){table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7em}.stack td::before{content:attr(data-l);float:inline-start;width:6.5em;margin-inline-start:-7em;color:var(--mut)}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+a{color:var(--pump)}sub{font-size:.65em;line-height:0}[hidden]{display:none!important}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head><body>
+
+<style>
+.top{background:var(--field);color:#fff}.top .w{padding-block:16px 0}.top h1{margin-bottom:8px}
+nav{display:flex;overflow-x:auto;gap:4px;scrollbar-width:thin}nav a,nav a:visited{flex:none;color:#d6e6f7;text-decoration:none;padding:10px 14px;min-height:44px;font-weight:500;border-radius:6px 6px 0 0}nav a[aria-current]{background:var(--bg);color:var(--ink);font-weight:700}
+</style>
+<header class="top"><div class="w"><h1>ポンプ選定シミュレータ</h1>
+<nav aria-label="ページ"><a href="#select">選定</a><a href="#pump">3Dで見るポンプ</a><a href="#valve">逆止弁</a><a href="#theory">理論</a><a href="#head">揚程</a><a href="#loss">損失水頭</a><a href="#curve">性能曲線</a><a href="#motor">電動機</a><a href="#care">保守と診断</a><a href="#movie" id="navMovie" hidden>紹介動画</a></nav></div></header>
+
+<main>
+<!-- ================= 選定 ================= -->
+<style>
+.sim{display:grid;gap:24px}.schem{background:var(--field);border-radius:10px;padding:12px;color:#fff}.schem svg text{fill:#dcebf9}
+.kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(112px,1fr));gap:14px 16px}#cvkpi{grid-template-columns:1fr 1fr}.kpi div{display:grid;align-content:start}.kpi span{font-size:14px;color:var(--mut)}.kpi b{font:600 30px/1.15 var(--num)}.kpi b i{font:500 15px var(--num);margin-left:3px}
+.flds{display:grid;gap:2px 20px;grid-template-columns:repeat(auto-fill,minmax(250px,1fr))}.flds h3{grid-column:1/-1;margin:14px 0 4px;font-size:17px}.flds h3:first-child{margin-top:0}
+.f{display:grid;grid-template-columns:minmax(0,1fr) 100px 52px;align-items:center;gap:8px;min-height:50px;font-size:15px;line-height:1.35}.f input[type=number],.f select,.zt input{height:44px;width:100%;border:1px solid var(--line);border-radius:6px;background:var(--bg);padding:0 8px;font:500 16px var(--num);text-align:right}.f select{text-align:left}.f.wide{grid-template-columns:minmax(0,1fr) 160px}.f u{text-decoration:none;font-size:14px;color:var(--mut)}.f input[type=range]{grid-column:1/-1;height:32px}.f:has([type=range]){margin-bottom:6px}.f input:invalid{border-color:var(--sys);box-shadow:0 0 0 1px var(--sys)}
+@media(min-width:1040px){.sim{grid-template-columns:330px minmax(0,1fr)}.sim>.inp{order:-1}.flds{grid-template-columns:minmax(0,1fr)}}
+.msg{border-left:0;background:var(--fill);border-radius:8px;padding:12px 16px}.msg li{margin-left:1.2em}
+.cand tr[data-id]{cursor:pointer}.cand tr.on td{background:color-mix(in srgb,var(--pump) 14%,transparent)}.cand button{text-align:left;font:600 16px var(--num);padding:4px 12px;white-space:nowrap}@media(min-width:601px){.cand td,.cand th{padding-left:8px;vertical-align:middle}}
+.lg{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:14px}.lg span::before{content:"";display:inline-block;width:20px;border-top:3px solid var(--c);margin-right:6px;vertical-align:middle}.lg .d::before{border-top-style:dashed}
+.ch{position:relative}.tip{position:absolute;top:0;pointer-events:none;background:var(--ink);color:var(--bg);font:500 13px/1.5 var(--num);padding:6px 10px;border-radius:6px;white-space:pre;z-index:2}
+.panels{display:grid;gap:24px}@media(min-width:760px){.panels{grid-template-columns:repeat(3,minmax(0,1fr))}}.panels h3{font-size:16px}
+</style>
+<section id="v-select" class="view band"><div class="w stk" style="gap:24px">
+ <div class="row"><span class="s mut">設備の例</span><span id="presets" class="row"></span><button id="reset">初期値に戻す</button><button id="copy">選定結果をコピー</button><span id="copied" class="s" role="status"></span></div>
+ <div class="sim">
+  <div class="stk" style="gap:24px">
+   <div class="schem"><svg id="schem" height="380" role="img" aria-label="設備の模式図と全揚程の内訳"></svg></div>
+   <div class="kpi" id="kpi"></div>
+   <div id="warn" class="msg s" hidden></div>
+   <div class="stk" style="gap:8px"><h2 style="font-size:24px">候補ポンプ</h2><p class="s mut" id="candnote"></p>
+    <table class="cand stack"><thead><tr><th>形式</th><th>口径 A</th><th>運転点</th><th>効率</th><th>軸動力</th><th>電動機</th><th>NPSH余裕</th></tr></thead><tbody id="cand"></tbody></table>
+    <details><summary style="min-height:44px;padding-top:8px;cursor:pointer">近いのに外れた機種と理由</summary><div id="ng" class="s"></div></details></div>
+ <div class="stk" style="gap:10px"><h2 style="font-size:24px" id="selname"></h2><p id="seltext"></p>
+  <div class="lg"><span style="--c:var(--pump)">ポンプの揚程</span><span style="--c:var(--sys)">管路の抵抗曲線</span></div>
+  <div class="ch"><svg id="c-sel" height="340" role="img" aria-label="選んだポンプの揚程曲線と抵抗曲線"></svg></div>
+  <div class="panels"><div><h3>効率 %</h3><div class="ch"><svg id="c-eta" height="190" role="img" aria-label="効率曲線"></svg></div></div><div><h3>軸動力 kW</h3><div class="ch"><svg id="c-pow" height="190" role="img" aria-label="軸動力曲線"></svg></div></div><div><h3>NPSH m</h3><div class="ch"><svg id="c-nps" height="190" role="img" aria-label="NPSH曲線"></svg></div></div></div>
+ </div>
+  </div>
+  <div class="inp"><div class="flds" data-fields="select"></div></div>
+ </div>
+ <p class="s mut">機種はすべて学習用に作った架空のポンプで、実在の製品ではありません。清水用の片吸込単段渦巻ポンプを想定した概算です。実設備の選定では、メーカーの性能曲線と選定図で確認してください。</p>
+</div></section>
+
+<!-- ================= 3D ================= -->
+<style>
+.stage{position:relative;height:clamp(360px,62vh,620px);background:light-dark(#dbe5e4,#13273a);overflow:hidden}.stage canvas{display:block;width:100%;height:100%;touch-action:pan-y;cursor:grab}.stage canvas:active{cursor:grabbing}
+.tag{position:absolute;left:0;top:0;font-size:13px;line-height:1.3;font-weight:700;background:var(--bg);color:var(--ink);border:0;min-height:0;padding:4px 8px;border-radius:4px;white-space:nowrap}.tag.on{background:var(--sys);color:light-dark(#fff,#1a0500)}
+.lead{position:absolute;inset:0;height:100%;pointer-events:none;stroke:var(--ink);stroke-width:1;fill:var(--ink)}
+.load{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:20px}
+.ctl{display:grid;gap:8px 24px;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));align-items:end}.ctl label{font-size:15px;display:grid}
+.parts{display:flex;flex-wrap:wrap;gap:8px}
+.nsbar{display:grid;gap:10px}.nsr small{display:block;color:var(--mut);font-family:var(--num)}.nsr{display:grid;grid-template-columns:7.5em minmax(0,1fr);gap:10px;align-items:center;font-size:15px}.trk{position:relative;height:34px;background:var(--fill);border-radius:4px}.trk i{position:absolute;top:0;bottom:0;background:var(--pump);border-radius:4px;font:500 13px/34px var(--num);color:light-dark(#fff,#06101b);padding-left:8px;white-space:nowrap}.trk em{position:absolute;top:-5px;bottom:-5px;width:3px;background:var(--sys)}
+.types{display:grid;gap:20px 32px;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr))}.types h3{margin-bottom:4px}
+</style>
+<section id="v-pump" class="view" hidden>
+ <div class="w band stk" style="padding-bottom:20px"><div class="row" id="pmodel" role="group" aria-label="ポンプの種類"><button data-v="cf">渦巻ポンプ</button><button data-v="sub">水中ポンプ</button></div><h2 id="ph"></h2><p id="pintro"></p></div>
+ <div class="stage" id="stage3"><canvas id="c3" aria-label="ポンプの3Dモデル"></canvas><svg class="lead" id="lead3" aria-hidden="true"></svg><div id="tags3" hidden></div><div class="load" id="load3">3Dモデルを準備しています</div></div>
+ <div class="w band stk" style="padding-top:20px;gap:20px">
+  <div class="ctl"><div class="row" id="mode3" role="group" aria-label="表示"><button data-m="cut" aria-pressed="true">断面</button><button data-m="solid" aria-pressed="false">外観</button><button data-m="glass" aria-pressed="false">透視</button></div>
+  <label>分解 <input type="range" id="ex3" min="0" max="100" value="0"></label><label>回転の速さ <input type="range" id="sp3" min="0" max="100" value="35"></label>
+  <div class="row"><button id="fl3" aria-pressed="true">水の流れ</button><button id="tg3" aria-pressed="true">部品名</button><button id="rs3">視点を戻す</button></div></div>
+  <div class="two"><div class="stk"><h3>部品</h3><div class="parts" id="parts3"></div></div><div class="msg stk" style="gap:6px" id="info3" aria-live="polite"></div></div>
+ </div>
+ <div class="w band stk" style="gap:24px;padding-top:0"><h2>水がたどる道</h2>
+  <div class="types" id="path" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr))"></div></div>
+ <div style="background:var(--fill)"><div class="w band stk" style="gap:24px"><h2>比速度を見れば、向いている形式がわかる</h2><p>比速度 <span class="n">Ns = n√Q ÷ H^(3/4)</span> は、羽根車の形を決める目安です。単位は n が min⁻¹、Q が m³/min、H が m。境界は文献やメーカーで幅があります。</p>
+  <div class="nsbar" id="nsbar"></div><p class="s" id="nsnow"></p>
+  <div class="types" id="types"></div></div></div>
+ <div class="w band stk" style="gap:24px"><h2>地上に置くか、水に沈めるか</h2><table class="stack"><thead><tr><th>比べる点</th><th>地上の渦巻ポンプ</th><th>水中ポンプ</th></tr></thead><tbody id="cmpsub"></tbody></table>
+ <div class="two"><div class="stk"><h2>水中ポンプの種類</h2><dl class="dl" id="subtypes"></dl></div><div class="stk"><h2>水中ポンプの保守</h2><dl class="dl" id="subcare"></dl><p class="s mut">数値の出典：<a href="https://www.jsim.or.jp/pdf/publication/a-1-55-00-00-00-20250123.pdf">日本産業機械工業会「設備用水中ポンプ 維持管理のススメ」</a>、<a href="https://product-standard-pump.ebara.com/files/handbook/DWV/DWV_manual.pdf">荏原製作所 DWV型 取扱説明書</a></p></div></div></div>
+</section>
+
+<!-- ================= 逆止弁 ================= -->
+<style>
+.dl dt+dd{margin:2px 0 14px}.dl dt{font-weight:700}.dl dd{font-size:15px;line-height:1.65}.tau{display:grid;gap:8px}.tau button{display:grid;grid-template-columns:8.5em minmax(0,1fr) 5em;gap:10px;align-items:center;width:100%;text-align:left;padding:4px 10px;font-size:15px}.tau button>span:nth-child(2) i{display:block;height:20px;min-width:2px;border-radius:0 4px 4px 0;background:var(--sys)}.tau button[aria-pressed=true]{background:var(--fill);color:var(--ink);outline:2px solid var(--pump)}.tau .n{text-align:right}
+@media(max-width:600px){.tau button{grid-template-columns:7em minmax(0,1fr) 4.2em}}
+</style>
+<section id="v-valve" class="view" hidden>
+ <div class="w band stk" style="padding-bottom:20px"><h2>逆止弁は、止まった水が戻るのを防ぐ</h2><p>ポンプが止まると、吐出し管の水は逆流してポンプを逆回転させます。それを防ぐのが逆止弁です。形式を選び、流れを逆向きにして閉じ方の違いを比べてください。</p><div class="row" id="vtypes" role="group" aria-label="逆止弁の形式"></div></div>
+ <div class="stage" id="stageV"><canvas id="cV" aria-label="逆止弁の3Dモデル"></canvas><svg class="lead" id="leadV" aria-hidden="true"></svg><div id="tagsV" hidden></div><div class="load" id="loadV">3Dモデルを準備しています</div></div>
+ <div class="w band stk" style="padding-top:20px;gap:20px">
+  <div class="ctl"><div class="row" id="modeV" role="group" aria-label="表示"><button data-m="cut" aria-pressed="true">断面</button><button data-m="solid" aria-pressed="false">外観</button><button data-m="glass" aria-pressed="false">透視</button></div>
+  <label>分解 <input type="range" id="exV" min="0" max="100" value="0"></label><label><span>流れ <span class="s mut">左：逆流　中央：停止　右：順流</span></span><input type="range" id="spV" min="-100" max="100" value="60"></label>
+  <div class="row"><button id="flV" aria-pressed="true">水の流れ</button><button id="tgV" aria-pressed="true">部品名</button><button id="rsV">視点を戻す</button></div></div>
+  <div class="row" id="vflow"><button data-f="60">順流にする</button><button data-f="0">止める</button><button data-f="-60">逆流させる</button></div>
+  <div class="two"><div class="stk"><h3>部品</h3><div class="parts" id="partsV"></div></div><div class="msg stk" style="gap:6px" id="infoV" aria-live="polite"></div></div>
+ </div>
+ <div class="w band stk" style="gap:20px;padding-top:0"><h2 id="vname"></h2><div class="types" id="vspec"></div><div class="row"><button id="vuse"></button><span class="s" id="vused" role="status"></span></div></div>
+ <div style="background:var(--fill)"><div class="w band stk" style="gap:24px"><h2>閉じ遅れるほど、水撃は大きくなる</h2><p>ポンプが止まると流速は下がり、やがて逆向きになります。弁が閉じるのが遅れると、逆流が速くなってから急に止めることになり、その瞬間に圧力が跳ね上がります。跳ね上がりはジューコフスキーの式 <span class="n">ΔH = a·v / g</span> で見積もれます。</p>
+ <div class="two"><div class="stk"><div class="lg"><span style="--c:var(--pump)">管内の流速</span><span style="--c:var(--sys)">弁が閉じる瞬間の逆流速度</span></div><svg id="c-ham" height="300" role="img" aria-label="ポンプ停止後の流速の変化"></svg><label class="s" style="display:grid"><span>停止後の減速 <b class="n" id="o-dec"></b>(高低差が大きく、管が短いほど急)</span><input type="range" id="dec" min="0.5" max="10" step="0.5"></label></div>
+ <div class="stk"><h3>閉じた瞬間の圧力上昇の比較</h3><div class="tau" id="tau"></div><p id="hamtext"></p></div></div>
+ <p class="s mut">閉じ遅れの時間は、形式ごとの傾向を見るための仮定です。圧力波の速さ a は鋼管の目安の1200 m/s とし、減速は一定としています。実設備は専用の水撃解析で確かめてください。</p></div></div>
+ <div class="w band stk" style="gap:32px"><div class="two"><div class="stk"><h2>選び方</h2><dl class="dl" id="vpick"></dl></div><div class="stk"><h2>取付けと点検</h2><dl class="dl" id="vinst"></dl></div></div></div>
+</section>
+
+<!-- ================= 理論 ================= -->
+<style>
+.fr{display:inline-grid;vertical-align:middle;text-align:center;line-height:1.25;margin-inline:.15em}.fr span:first-child{border-bottom:1.5px solid;padding:0 .25em .1em}.fr span:last-child{padding:.1em .25em 0}.eq .fr{font-size:.86em}.eq sub,.eq sup{font-size:.6em;line-height:0}.eq+.eq{margin-top:0}
+.rt{border-top:1.5px solid;display:inline-block;vertical-align:middle;padding-top:2px}.eq small{margin-top:8px}
+.toc{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px}.toc button{flex:none}#v-theory .eq{font-size:clamp(18px,2.2vw,24px)}
+.sl{display:grid;gap:2px 24px;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr))}.sl label{font-size:15px;display:grid}.sl label>span{display:flex;justify-content:space-between;gap:8px}
+.ex{border-top:1px solid var(--line);padding:16px 0}.ex p+p{margin-top:8px}.ex summary{cursor:pointer;min-height:44px;padding-top:10px;font-weight:700;color:var(--pump)}.ex details div{background:var(--fill);border-radius:8px;padding:14px 16px;display:grid;gap:8px}.sub{font-size:21px}
+</style>
+<section id="v-theory" class="view" hidden>
+ <div class="w band stk" style="gap:28px">
+  <div class="stk"><h2>ポンプの理論は、エネルギーと角運動量の2つの保存から始まる</h2><p>エネルギーの式から「どれだけの揚程が要るか」が、角運動量の式から「羽根車がどれだけの揚程を出せるか」が決まります。残りは、その間で何が失われるかの話です。</p><div class="toc" id="toc"></div></div>
+ </div>
+ <div class="w band stk" style="gap:28px;padding-top:0" id="t-energy"><h2>エネルギーの式</h2>
+  <div class="two"><div class="stk"><h3>連続の式</h3><div class="eq">Q = A₁v₁ = A₂v₂</div><p>水は縮まないので、どの断面でも流量は同じです。口径を半分にすると流速は4倍になります。</p><h3>ベルヌーイの定理</h3><div class="eq"><span class="fr"><span>p</span><span>ρg</span></span> + <span class="fr"><span>v²</span><span>2g</span></span> + z = 一定</div><p>損失のない流れでは、圧力水頭・速度水頭・位置水頭の和が保たれます。3つとも単位は m で、高さとして足し引きできます。</p></div>
+  <div class="stk"><h3>ポンプと損失を入れた形</h3><div class="eq">H = <span class="fr"><span>p₂ − p₁</span><span>ρg</span></span> + <span class="fr"><span>v₂² − v₁²</span><span>2g</span></span> + (z₂ − z₁) + h<sub>l</sub></div><p>左辺がポンプの与える全揚程です。水面から水面までで立てると v₁ と v₂ はほぼ 0 になり、「揚程」のページの式になります。</p><p>ポンプの吸込口と吐出し口で立てれば、圧力計の読みから運転中の揚程を求められます。このとき h<sub>l</sub> は 0 で、圧力計の高さの差を z₂ − z₁ に入れます。</p><p id="t-gauge"></p></div></div></div>
+
+ <div style="background:var(--fill)"><div class="w band stk" style="gap:24px" id="t-euler"><h2>揚程は、羽根の出口で水がどれだけ回っているかで決まる</h2>
+  <p>羽根車が水に加えるトルクは、角運動量の増加に等しくなります。入口で水が回っていなければ(c<sub>u1</sub> = 0)、理論揚程は次のオイラーの式になります。流体の密度は出てきません。</p>
+  <div class="eq">H<sub>th</sub> = <span class="fr"><span>u₂c<sub>u2</sub> − u₁c<sub>u1</sub></span><span>g</span></span> = <span class="fr"><span>u₂c<sub>u2</sub></span><span>g</span></span> , 　c<sub>u2</sub> = σu₂ − <span class="fr"><span>c<sub>m2</sub></span><span>tan β₂</span></span><small>u₂：羽根車外周の周速　c<sub>u2</sub>：出口の絶対速度の周方向成分　c<sub>m2</sub>：半径方向成分 Q/(πD₂b₂)　β₂：羽根の出口角　σ：滑り係数</small></div>
+  <div class="two"><div class="stk"><h3>羽根車と出口の速度三角形</h3><svg id="t-imp" height="340" role="img" aria-label="羽根車と出口の速度三角形"></svg><div class="lg"><span style="--c:var(--ink)">周速 u₂</span><span style="--c:var(--pump)">相対速度 w₂</span><span style="--c:var(--sys)">絶対速度 c₂</span></div></div>
+  <div class="stk"><h3>理論揚程から実際の揚程へ</h3><div class="lg"><span class="d" style="--c:var(--mut)">羽根が無限枚</span><span style="--c:var(--mut)">滑りを考慮</span><span style="--c:var(--pump)">損失を引いた揚程</span></div><div class="ch"><svg id="t-hq" height="340" role="img" aria-label="理論揚程と実際の揚程"></svg></div><p id="t-txt"></p></div></div>
+  <div class="sl" id="t-sl"></div><div class="row"><button id="t-fit">選定中のポンプに合わせる</button><span class="s mut" id="t-name"></span></div>
+  <div class="types"><div><h3>羽根の角度</h3><p class="s">β₂ を90°より小さくした後ろ向き羽根では、流量が増えると揚程が下がります。動力が増え続けず運転が安定するので、ポンプでは 20〜30° 前後が普通です。90°を超えると理論揚程は右上がりになり、速度のまま出る分が増えて効率も落ちます。</p></div><div><h3>滑り</h3><p class="s">羽根が有限枚だと、羽根の間で水が逆向きに回ろうとして、出口の流れが羽根の角度より寝ます。失われるエネルギーではなく、そもそも水に伝わらない分です。ここでは Wiesner の式 σ = 1 − √sin β₂ / Z<sup>0.7</sup> を使います。</p></div><div><h3>流量0と右端の損失</h3><p class="s">摩擦損失は流量の2乗で増えます。衝突損失は、水が羽根の入口角に合わない流量で増え、設計点で最小になります。この2つを引くと、見慣れた山形や右下がりの曲線になります。小流量側に右上がりの部分が残ると、サージングの原因になります。</p></div></div>
+  <p class="s mut">損失の大きさは学習用の仮定です。摩擦は設計点で理論揚程の8 %、衝突は流量0で22 % としています。羽根の厚みは無視しています。</p></div></div>
+
+ <div class="w band stk" style="gap:24px" id="t-eff"><h2>効率は、3つの損失の掛け算</h2><div class="two"><div class="stk"><div class="eq">η = <span class="fr"><span>ρgQH</span><span>P</span></span> = η<sub>h</sub> · η<sub>v</sub> · η<sub>m</sub><small>η<sub>h</sub>：水力効率 H/H<sub>th</sub>　η<sub>v</sub>：体積効率 Q/(Q + q)　η<sub>m</sub>：機械効率</small></div><p><b>水力損失</b>は、流路の摩擦、渦、衝突によるものです。<b>漏れ損失</b>は、ライナリングのすき間から吸込側へ戻る流量 q の分です。<b>機械損失</b>は、軸受と軸封の摩擦に、羽根車の側面が水をかき回す円板摩擦を足したものです。</p><p>円板摩擦は回転速度の3乗、外径の5乗で増えます。大きな羽根車をゆっくり回すより、小さな羽根車を速く回すほうが有利になりやすいのはこのためです。</p></div><div class="stk"><h3 id="t-effh"></h3><div class="wf" id="t-effb"></div><p class="s mut">合計は選定中のポンプの効率です。3つへの内訳は学習用の仮定です。</p></div></div></div>
+
+ <div style="background:var(--fill)"><div class="w band stk" style="gap:24px" id="t-sim"><h2>形が相似なら、性能も換算できる</h2><div class="two"><div class="stk"><h3>相似則</h3><div class="eq"><span class="fr"><span>Q₂</span><span>Q₁</span></span> = <span class="fr"><span>n₂</span><span>n₁</span></span>(<span class="fr"><span>D₂</span><span>D₁</span></span>)³<br><span class="fr"><span>H₂</span><span>H₁</span></span> = (<span class="fr"><span>n₂</span><span>n₁</span></span>)²(<span class="fr"><span>D₂</span><span>D₁</span></span>)²<br><span class="fr"><span>P₂</span><span>P₁</span></span> = (<span class="fr"><span>n₂</span><span>n₁</span></span>)³(<span class="fr"><span>D₂</span><span>D₁</span></span>)⁵</div><p>速度三角形が相似のままなら、速度は nD に比例します。流量は速度×面積で nD³、揚程は速度の2乗で n²D²、動力はその積で n³D⁵ になります。</p><p>同じケーシングで羽根車の外周だけを削る場合は、幾何学的に相似ではありません。流量も揚程も D の2乗程度で変わるとする近似がよく使われ、削る量は小さく抑えます。</p></div>
+  <div class="stk"><h3>比速度</h3><div class="eq">N<sub>s</sub> = n <span class="fr"><span>Q<sup>1/2</sup></span><span>H<sup>3/4</sup></span></span></div><p>相似則の Q と H の式から D を消すと、この形が残ります。相似なポンプは、大きさや速度が違っても N<sub>s</sub> が同じです。値は最高効率点で計算し、両吸込は Q を半分に、多段は H を1段分にします。</p><p>N<sub>s</sub> が小さいと外径が大きく幅の狭い羽根車、大きいとプロペラに近い形になります。日本では m³/min・m・min⁻¹ が慣例で、単位が違うと値も変わります。</p><p id="t-ns"></p></div></div></div></div>
+
+ <div class="w band stk" style="gap:24px" id="t-cav"><h2>キャビテーションは、入口の圧力が蒸気圧を割ると始まる</h2><div class="two"><div class="stk"><div class="eq">NPSH<sub>A</sub> = <span class="fr"><span>p<sub>a</sub> − p<sub>v</sub></span><span>ρg</span></span> − h<sub>s</sub> − h<sub>ls</sub> ＞ NPSH<sub>R</sub><small>p<sub>a</sub>：水面の絶対圧力　p<sub>v</sub>：飽和蒸気圧　h<sub>s</sub>：吸上げ高さ　h<sub>ls</sub>：吸込管の損失</small></div><p>水は羽根の入口を回り込むときに加速し、吸込口よりさらに圧力が下がります。その下がり幅にあたるのが必要NPSHです。メーカーの値は、揚程が3 % 落ちた点(NPSH3)で決めるのが一般的です。気泡はそれより前から出ているので、余裕が要ります。</p></div><div class="stk"><div class="eq">S = n <span class="fr"><span>Q<sup>1/2</sup></span><span>NPSH<sub>R</sub><sup>3/4</sup></span></span> , 　σ<sub>T</sub> = <span class="fr"><span>NPSH<sub>R</sub></span><span>H</span></span><small>S：吸込比速度　σ<sub>T</sub>：トーマのキャビテーション係数</small></div><p>S は羽根の入口だけの相似則で、一般的な渦巻ポンプでは 1200 前後です。必要NPSHを見積もるのに使えます。回転速度を上げると必要NPSHが n の 4/3 乗で増えるので、高速化には押込みが要ります。</p><p id="t-s"></p></div></div></div>
+
+ <div style="background:var(--fill)"><div class="w band stk" style="gap:24px" id="t-stab"><h2>運転が安定する条件と、ポンプにかかる力</h2><div class="types"><div><h3>安定な交点</h3><p class="s">運転点から流量が少し増えたとき、抵抗がポンプの揚程を上回れば元へ戻ります。つまり dH<sub>管路</sub>/dQ ＞ dH<sub>ポンプ</sub>/dQ が条件です。右下がりの揚程曲線なら必ず満たします。</p></div><div><h3>サージング</h3><p class="s">揚程曲線に右上がりの部分があり、途中に水槽や空気だまりがあって、その下流で流量を絞っていると、流量と圧力が周期的に揺れ続けます。その流量域を避ける、逃がし配管を付ける、空気だまりをなくすことで防ぎます。</p></div><div><h3>並列と直列</h3><p class="s">並列は同じ揚程で流量を足し、直列は同じ流量で揚程を足します。締切揚程の違うポンプを並列にすると、弱いほうが押し負けて締切運転になることがあります。</p></div><div><h3>軸方向の推力</h3><p class="s">片吸込の羽根車は、背面の圧力を受ける面積が前面より広く、吸込側へ押されます。つり合い穴、裏羽根、両吸込、多段では羽根車の背中合わせで打ち消します。</p></div><div><h3>半径方向の推力</h3><p class="s">渦巻ケーシングは、設計流量でだけ周囲の圧力がそろいます。外れると片側へ押され、軸がたわんで軸封と軸受を傷めます。大形ではケーシングを二重渦巻にします。</p></div><div><h3>始動のトルク</h3><p class="s">トルクは回転速度のほぼ2乗で増えます。渦巻ポンプは締切りで動力が最小なので弁を閉めて、軸流ポンプは締切りで最大なので開けて始動します。</p></div></div></div></div>
+
+ <div class="w band stk" style="gap:24px" id="t-ham"><h2>水撃は、止めた流れが圧力の波になる現象</h2><div class="two"><div class="stk"><div class="eq">ΔH = <span class="fr"><span>a Δv</span><span>g</span></span> , 　a = √<span class="rt"><span class="fr"><span>K / ρ</span><span>1 + (K/E)(D/t)</span></span></span><small>a：圧力波の速さ　K：水の体積弾性係数　E：管のヤング率　D：内径　t：管の厚さ</small></div><p>流れを止めると運動エネルギーが圧力に変わり、その波が管を往復します。往復の時間 2L/a より短い時間で止めると、上の式のとおり最大の圧力が立ちます(急閉鎖)。長い時間 T をかけて一様に止めれば、上昇は 2Lv/(gT) 程度まで下がります(緩閉鎖)。</p><p>停電でポンプが止まると、今度は圧力が下がります。管の高い所で蒸気圧まで下がると水柱が切れ、再びぶつかるときに大きな圧力が出ます。これが水柱分離です。</p></div><div class="stk"><h3>いまの吐出し管での値</h3><div class="calc" id="t-hcalc"></div></div></div></div>
+
+ <div style="background:var(--fill)"><div class="w band two"><div class="stk" id="t-ex"><h2>例題で確かめる</h2><p class="s mut">電験や機械系の試験でよく問われる形にならって作った、オリジナルの問題です。</p><div id="exs"></div></div><div class="stk"><h2>記号と単位</h2><table><thead><tr><th>記号</th><th>意味</th><th>単位</th></tr></thead><tbody id="t-sym"></tbody></table><p class="s">実務では流量に m³/min をよく使いますが、動力の式に入れるときは m³/s に直します。60で割り忘れるのが、最も多い間違いです。</p></div></div></div>
+</section>
+
+<!-- ================= 揚程 ================= -->
+<style>
+.eq{background:var(--field);color:#fff;border-radius:10px;padding:18px 20px;font:600 clamp(19px,2.5vw,27px)/1.6 var(--num);overflow-wrap:anywhere}.eq small{display:block;font:400 15px/1.7 "Zen Kaku Gothic New",sans-serif;color:#dcebf9}
+.calc{display:grid;gap:0}.calc>div{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 16px;padding:12px 0;border-bottom:1px solid var(--line)}.calc b.n{font-size:22px;line-height:1.3;white-space:nowrap}.calc p{grid-column:1/-1;font-size:15px;color:var(--mut)}.calc .n.x{grid-column:1/-1;font-weight:500;overflow-wrap:anywhere}.calc .sum{border:0}.calc .sum b.n{font-size:34px;color:var(--pump)}
+.wf{display:grid;gap:8px}.wf div{display:grid;grid-template-columns:9.5em minmax(0,1fr) 4.5em;gap:10px;align-items:center;font-size:15px;line-height:1.35}.wf .t{position:relative;display:block;height:26px;background:var(--fill)}.wf .t i{position:absolute;inset-block:0;border-radius:3px;min-width:2px}.wf .n{text-align:right}
+</style>
+<section id="v-head" class="view band" hidden><div class="w stk" style="gap:32px">
+ <div class="stk"><h2>全揚程は、持ち上げる高さに失う分を足したもの</h2><div class="eq">H = hₐ + (p₂ − p₁)/ρg + h<sub>l</sub><small>hₐ：実揚程(吸込水面から吐出水面までの高さ)　(p₂ − p₁)/ρg：水面にかかる圧力の差　h<sub>l</sub>：吸込管と吐出し管の損失水頭。吐出し口で捨てる速度水頭 v²/2g も、ここでは出口損失として h<sub>l</sub> に含めています。</small></div></div>
+ <div class="two"><div class="stk"><div class="schem"><svg id="schem2" height="380" role="img" aria-label="揚程の模式図"></svg></div><div class="flds" data-fields="head"></div></div>
+ <div class="stk"><h3>いまの条件で順に計算する</h3><div class="calc" id="hcalc"></div></div></div>
+ <div class="two"><div class="stk"><h2>吸込側の限界は NPSH で確かめる</h2><p>ポンプは水を引っ張っているのではなく、水面を押す大気圧で水が上がってきます。羽根車の入口で圧力が飽和蒸気圧を下回ると水が沸騰し、泡がつぶれるときの衝撃で羽根が傷みます。これがキャビテーションです。</p><p>有効NPSH(設備側が用意できる値)が、必要NPSH(ポンプが求める値)より十分に大きいことを確かめます。このツールの余裕は初期値 0.5 m です。値は用途とメーカーの指定に合わせてください。</p><p id="npjudge"></p></div>
+ <div class="stk"><h3>有効NPSHの内訳</h3><div class="wf" id="npwf"></div><div class="flds" data-fields="npsh"></div></div></div>
+ <div class="stk"><h2>揚程から軸動力と電動機を求める</h2><div class="eq">P = ρgQH / η　≒　9.8 QH / η [kW]<small>2番目の式は清水の場合で、Q は m³/s、η は小数です。電動機の出力は、これに余裕を掛けて標準出力へ切り上げます。</small></div><p id="pcalc"></p></div>
+</div></section>
+
+<!-- ================= 損失 ================= -->
+<style>
+.bars{display:grid;gap:6px}.bars button{display:grid;grid-template-columns:3.6em minmax(0,1fr) 9.5em;gap:10px;align-items:center;width:100%;padding:4px 10px;font:500 15px var(--num);text-align:left}.bars .t{height:18px;display:block}.bars .t i{display:block;height:100%;background:var(--sys);border-radius:0 4px 4px 0;min-width:2px}.bars button[aria-pressed=true]{background:var(--fill);color:var(--ink);outline:2px solid var(--pump)}.zt td:last-child{width:110px}
+</style>
+<section id="v-loss" class="view band" hidden><div class="w stk" style="gap:32px">
+ <div class="stk"><h2>流速が2倍になると、損失はほぼ4倍になる</h2><div class="eq">h<sub>f</sub> = λ · (L / D) · v² / 2g<small>ダルシー・ワイスバッハの式。λ：管摩擦係数　L：管長 [m]　D：内径 [m]　v：平均流速 [m/s]　g：9.81 m/s²。継手や弁の損失は h<sub>m</sub> = Σζ · v²/2g で足します。</small></div></div>
+ <div class="two"><div class="stk"><div class="row" id="side" role="group" aria-label="計算する管"><button data-s="d" aria-pressed="true">吐出し管</button><button data-s="s" aria-pressed="false">吸込管</button></div><div class="flds" id="lossf"></div></div>
+ <div class="stk"><h3>計算の手順</h3><div class="calc" id="lcalc"></div></div></div>
+ <div class="stk"><h2>λ はムーディー線図で読む</h2><p>横軸はレイノルズ数、縦軸は管摩擦係数です。赤い点が現在の条件です。右へ行くほど曲線は水平になり、λ は粗さだけで決まるようになります。グラフ上をなぞると値を読めます。</p><div class="ch"><svg id="moody" height="430" role="img" aria-label="ムーディー線図"></svg></div><p class="s mut">層流(Re &lt; 2300)は λ = 64/Re、乱流(Re ≥ 4000)はコールブルックの式 1/√λ = −2 log₁₀(ε/3.7D + 2.51/(Re√λ)) を反復計算しています。その間の遷移域は流れが不安定で、表示値は補間による目安です。ファニングの摩擦係数 f を使う資料では λ = 4f になります。</p></div>
+ <div class="two"><div class="stk"><h2>口径を1つ上げると何が起きるか</h2><p>同じ流量と管長で、口径だけを変えた比較です。押すとその口径に切り替わります。太い管は材料費が上がり、細い管は毎日の電気代が上がります。</p><p class="s mut">流速の目安は、吸込管で 1〜2 m/s、吐出し管で 1.5〜3 m/s 程度がよく使われます。</p></div><div class="bars" id="dbars"></div></div>
+ <div class="two"><div class="stk"><h2>継手と弁の損失係数</h2><p>初期値は代表値です。形状と口径で変わるので、メーカーや規格の値があれば書き換えてください。全ページの計算に反映されます。</p><div class="row"><button id="zreset">ζを初期値に戻す</button></div></div><table class="zt"><thead><tr><th>部品</th><th>ζ</th></tr></thead><tbody id="zt"></tbody></table></div>
+</div></section>
+
+<!-- ================= 曲線 ================= -->
+<style>
+.steps{display:flex;flex-wrap:wrap;gap:8px}.cmp{display:grid;gap:10px}.cmp div{display:grid;grid-template-columns:8.5em minmax(0,1fr) 5.5em;gap:10px;align-items:center}.cmp i{display:block;height:26px;border-radius:0 4px 4px 0;background:var(--pump)}
+</style>
+<section id="v-curve" class="view band" hidden><div class="w stk" style="gap:32px">
+ <div class="stk"><h2>ポンプの流量は、2本の曲線が交わる点で決まる</h2><p id="cvname"></p>
+ <div class="steps" id="steps" role="group" aria-label="読む順番"></div><div class="msg" id="stext" aria-live="polite"></div></div>
+ <div class="two" style="gap:28px"><div class="stk"><div class="lg" id="cvlg"></div><div class="ch"><svg id="c-main" height="360" role="img" aria-label="揚程曲線と抵抗曲線"></svg></div></div>
+ <div class="stk"><div class="ctl"><label><span>吐出し弁の開度 <b class="n" id="o-valve"></b></span><input type="range" id="cv-valve" min="10" max="100" value="100"></label><label><span>回転速度 <b class="n" id="o-speed"></b></span><input type="range" id="cv-speed" min="50" max="100" value="100"></label></div>
+ <div class="row" id="multi" role="group" aria-label="台数"><button data-u="1" aria-pressed="true">1台</button><button data-u="p" aria-pressed="false">2台並列</button><button data-u="s" aria-pressed="false">2台直列</button><button id="cv-reset">操作を戻す</button></div>
+ <div class="kpi" id="cvkpi"></div><p class="s" id="cvnote"></p></div></div>
+ <div class="panels"><div><h3>効率 %</h3><div class="ch"><svg id="m-eta" height="200" role="img" aria-label="効率"></svg></div></div><div><h3>軸動力 kW(1台あたり)</h3><div class="ch"><svg id="m-pow" height="200" role="img" aria-label="軸動力"></svg></div></div><div><h3>NPSH m</h3><div class="ch"><svg id="m-nps" height="200" role="img" aria-label="NPSH"></svg></div></div></div>
+ <div class="two"><div class="stk"><h2>流量を絞るなら、弁より回転速度</h2><p id="vfdtext"></p><p class="s mut">弁の開度と損失の関係は学習用の近似です。インバータと電動機の損失は含めていません。</p></div><div class="cmp" id="cmp" style="align-self:center"></div></div>
+ <div class="two"><div class="stk"><h2>相似則</h2><p>同じポンプの回転速度を n₁ から n₂ に変えると、流量は比の1乗、揚程は2乗、軸動力は3乗で変わります。実揚程が大きい設備では運転点がこのとおりに動かないので、必ず抵抗曲線との交点で確かめます。</p></div><table><thead><tr><th>回転速度</th><th>流量</th><th>揚程</th><th>軸動力</th></tr></thead><tbody id="aff" class="n"></tbody></table></div>
+</div></section>
+
+<!-- ================= 電動機 ================= -->
+<style>
+.hero{background:var(--field);color:#fff}.hero .w{display:grid;gap:24px clamp(24px,4vw,56px);align-items:center}@media(min-width:820px){.hero .w{grid-template-columns:minmax(0,1fr) minmax(0,1.1fr)}}.hero p{color:#dcebf9}.hero button{background:transparent;border-color:#8fb4dd;color:#fff}.hero button[aria-pressed=true]{background:#fff;color:#0c3f7c;border-color:#fff}.hero .go{background:#d4351c;border-color:#d4351c;font-weight:700;padding-inline:24px}.hero .kpi span{color:#b9d3ee}.hero .kpi b{font-size:27px}.hero .s{color:#b9d3ee}
+#meter{max-width:430px;margin:auto}#meter text{fill:#14202b}
+.ab{display:grid;gap:12px}.ab>div{display:grid;grid-template-columns:11em minmax(0,1fr) 4.4em;gap:4px 12px;align-items:center}.ab .t{position:relative;height:26px;background:var(--bg)}.ab .t i{position:absolute;inset:0 auto 0 0;background:var(--pump)}.ab .t i.o{background:var(--sys)}.ab .t em{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--ink)}.ab .n{text-align:right}.ab small{grid-column:2/-1;color:var(--mut)}
+@media(max-width:600px){.ab>div{grid-template-columns:minmax(0,1fr) auto}.ab .t{grid-column:1/-1;grid-row:2}.ab small{grid-column:1/-1}}
+</style>
+<section id="v-motor" class="view" hidden>
+ <div class="hero"><div class="w band"><svg id="meter" viewBox="0 0 430 400" role="img" aria-label="電動機の電流計"></svg>
+  <div class="stk"><h2>電流計を見れば、<span style="display:inline-block">ポンプの様子がわかる</span></h2><p id="mhead"></p>
+  <div class="row" id="mmeth" role="group" aria-label="始動方式"><button data-v="dol">直入れ</button><button data-v="sd">スターデルタ</button><button data-v="rea">リアクトル</button><button data-v="kon">コンドルファ</button><button data-v="soft">ソフトスタータ</button><button data-v="inv">インバータ</button></div>
+  <div class="row"><button class="go" id="mgo">始動する</button><span class="s" id="mstat" role="status"></span></div>
+  <div class="kpi" id="mkpi"></div></div></div></div>
+
+ <div class="w band stk" style="gap:24px"><h2>始動の瞬間に、定格の何倍もの電流が流れる</h2><p>止まっている回転子は、二次側を短絡した変圧器と同じです。滑りが1なので二次側に大きな電圧が誘導され、回転が上がるまで大電流が続きます。下の図は、上で選んだ始動方式での変化です。</p>
+  <div class="panels" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr))"><div><h3>電流 A</h3><div class="ch"><svg id="m-it" height="260" role="img" aria-label="始動時の電流"></svg></div></div><div><h3>回転速度 %</h3><div class="ch"><svg id="m-wt" height="260" role="img" aria-label="始動時の回転速度"></svg></div></div></div>
+  <div class="flds sl" id="msl"></div>
+  <div class="row" id="mvst" role="group" aria-label="始動時の吐出し弁"><button data-v="c">弁を閉めて始動</button><button data-v="o">弁を開けて始動</button></div><p id="mtxt"></p>
+  <div class="two"><div class="stk"><h3>始動方式の比較(最大電流)</h3><div class="cmp" id="mcmp"></div><p class="s mut">インバータは電流制限を150 % としています。スターデルタの切替え時は、残留電圧の位相によって、ここに示す値より大きな突入が一瞬流れることがあります。</p></div>
+  <div class="stk"><h3>トルクと回転速度</h3><div class="lg"><span style="--c:var(--pump)">電動機(全電圧)</span><span class="d" style="--c:var(--pump)">スター結線</span><span style="--c:var(--sys)">ポンプ(弁開)</span><span class="d" style="--c:var(--sys)">ポンプ(弁閉)</span></div><div class="ch"><svg id="m-tn" height="280" role="img" aria-label="トルク特性"></svg></div><p class="s">電動機の線がポンプの線より上にある間は加速し、交わる点で速度が落ち着きます。ポンプのトルクは回転速度のほぼ2乗なので、始動は軽く、スターデルタでも回せます。</p></div></div></div>
+
+ <style>
+ .dia{border:1px solid var(--line);border-radius:10px;padding:12px;background:var(--bg)}.dia svg text{fill:var(--ink);font-size:15px}.dia svg .v{fill:var(--mut);font-size:14px}.dia .scroll svg{min-width:520px}#w-wire{max-width:460px;margin:auto}.sq{display:grid;gap:8px;padding:0;margin:0;list-style:none;counter-reset:a}
+ </style>
+ <div style="background:var(--fill)"><div class="w band stk" style="gap:24px" id="w-sec"><h2>始動方式ごとの結線と等価回路</h2><p>始動電流を減らす方法は2つです。電動機にかかる電圧を下げるか、周波数を下げて滑りを小さく保つか。方式と状態を切り替えると、接点の開閉と等価回路が変わります。赤い線が、電流の流れている経路です。</p>
+  <div class="row" id="w-meth" role="group" aria-label="始動方式"></div><div class="row" id="w-ph" role="group" aria-label="状態"><button data-v="s">始動中</button><button data-v="r">運転中</button></div>
+  <div class="two" style="gap:24px"><div class="stk"><h3 id="w-t1"></h3><div class="dia"><svg id="w-wire" viewBox="0 0 460 490" role="img" aria-label="主回路の結線図"></svg></div></div>
+  <div class="stk"><h3 id="w-t2"></h3><div class="dia"><div class="scroll"><svg id="w-eq" viewBox="0 0 600 290" role="img" aria-label="1相分の等価回路"></svg></div></div><div class="eq" id="w-form"></div><p id="w-txt"></p><h3>動作の順序</h3><ol class="ol sq" id="w-seq"></ol></div></div>
+  <p class="s mut">等価回路はL形で、Y結線に換算した1相分(相電圧 V/√3、線電流 I)です。運転時の巻線はすべてΔ結線とし、Δの1相のインピーダンス Z を Z/3 に換算しています。r₁・r₂′ は一次と二次(一次換算)の抵抗、x は漏れリアクタンスの和、g₀・b₀ は励磁回路です。始動時の x が運転時より小さいのは、大電流で漏れ磁束の通路が飽和するためです。r₂′ は逆に、回転子の表皮効果で始動時に大きくなります。値は選定中の電動機のモデルから求めました。</p>
+  <div class="stk"><h3>直入れを1としたときの比較</h3><div class="scroll"><table style="min-width:620px"><thead><tr><th>方式</th><th>電動機の端子電圧</th><th>電源側の線電流</th><th>始動トルク</th><th>向く設備と注意</th></tr></thead><tbody id="w-tab"></tbody></table></div><p class="s mut">a はリアクトル始動では始動時の端子電圧の比、コンドルファ始動では単巻変圧器のタップです。線電流が同じ倍率まで下がるとき、コンドルファのほうがリアクトルより大きなトルクを残せます。</p></div></div></div>
+
+ <div style="background:var(--fill)"><div class="w band stk" style="gap:24px"><h2>運転中の電流は、流量とともに増える</h2><p>渦巻ポンプは流量が増えるほど軸動力が増え、電動機は少し滑りを増やしてトルクを出します。流量が0でも電流は0になりません。磁束を作る励磁電流が流れ続けるためです。</p>
+  <div class="ctl"><label><span>吐出し弁の開度 <b class="n" id="mo-valve"></b></span><input type="range" id="mc-valve" min="10" max="100"></label><label><span>電源電圧 <b class="n" id="mo-volt"></b></span><input type="range" id="mc-volt" min="85" max="115"></label><div class="row" id="mvolt" role="group" aria-label="定格電圧"><button data-v="200">200 V</button><button data-v="400">400 V</button></div></div>
+  <div class="panels"><div><h3>電流 A</h3><div class="ch"><svg id="m-iq" height="220" role="img" aria-label="流量と電流"></svg></div></div><div><h3>力率と効率 %</h3><div class="ch"><svg id="m-pf" height="220" role="img" aria-label="力率と効率"></svg></div></div><div><h3>回転速度 min⁻¹</h3><div class="ch"><svg id="m-nq" height="220" role="img" aria-label="回転速度"></svg></div></div></div>
+  <div class="two"><div class="stk"><p id="mstxt"></p><p>電圧が下がると、同じトルクを出すために電流が増えます。トルクは電圧の2乗で決まるので、10 % 下がれば最大トルクは約19 % 減ります。逆に電圧が高すぎると、鉄心が飽和して励磁電流が増えます。</p></div><div class="calc" id="mcalc"></div></div></div></div>
+
+ <div class="w band stk" style="gap:24px"><h2>電流の変わり方で、異常を見分ける</h2><p>選定中のポンプと電動機で計算した値です。縦線が定格電流(100 %)です。</p><div class="ab" id="mab"></div></div>
+
+ <div style="background:var(--fill)"><div class="w band stk" style="gap:24px"><h2>等価回路で、なぜそうなるかを追う</h2><div class="two"><div class="stk"><div class="eq">N<sub>s</sub> = <span class="fr"><span>120 f</span><span>p</span></span> , 　s = <span class="fr"><span>N<sub>s</sub> − N</span><span>N<sub>s</sub></span></span><small>N<sub>s</sub>：同期速度　p：極数　s：滑り</small></div><div class="eq">I₂ = <span class="fr"><span>V</span><span>√((r₁ + r₂/s)² + x²)</span></span></div><p>始動時は s = 1 で r₂/s が小さく、電流を抑えるのはほぼ漏れリアクタンス x だけです。だから大電流で、しかも力率が低くなります。運転中は s が数 % で r₂/s が大きくなり、電流は下がって力率が上がります。</p></div>
+  <div class="stk"><div class="eq">P₂ : P<sub>c2</sub> : P<sub>m</sub> = 1 : s : (1 − s)<small>P₂：二次入力　P<sub>c2</sub>：二次銅損　P<sub>m</sub>：機械出力</small></div><div class="eq">T = <span class="fr"><span>P₂</span><span>ω<sub>s</sub></span></span> ∝ V²</div><p>滑りが大きいほど、二次入力が回転子の熱に変わります。拘束されると s = 1 なので、二次入力がすべて熱になり、短い時間で焼損します。低い電圧で始動に時間がかかるときも、回転子に熱がたまります。</p></div></div></div></div>
+
+ <div class="w band stk" style="gap:32px"><div class="two"><div class="stk"><h2>電動機を守る機器</h2><dl class="dl" id="mprot"></dl></div><div class="stk"><h2>力率改善とインバータ</h2><label style="display:grid">改善後の力率 <b class="n" id="mo-tpf"></b><input type="range" id="mc-tpf" min="85" max="100"></label><p id="mcap"></p><dl class="dl" id="minv"></dl></div></div>
+  <div class="stk"><h2>例題</h2><div id="mex"></div></div>
+  <p class="s mut">電動機の効率・力率・滑りは代表値で、等価回路はそこから逆算した学習用モデルです。始動時間は慣性を仮定して求めています。巻線の過渡電流は含めていません。実機は銘板と試験成績書の値を使ってください。参考：<a href="https://www.mitsubishielectric.co.jp/fa/ssl/learn/el/eln/course/fa_0236/cha_3/03010002.html">三菱電機 始動方式の比較</a>、<a href="https://www.meidensha.co.jp/rd/rd_01/rd_01_02/rd_01_02_19/rd_01_02_17_01/pdf/No354_06_web_170110_2.pdf">明電時報 2017 No.1</a>、<a href="https://sei.co.jp/s-free/about/pdf/004.pdf">規約電流の表(内線規程による)</a></p></div>
+</section>
+
+<!-- ================= 保守 ================= -->
+<style>
+.ol{display:grid;gap:10px;padding:0;list-style:none;counter-reset:a}.ol li{counter-increment:a;display:grid;grid-template-columns:34px minmax(0,1fr);gap:10px}.ol li::before{content:counter(a);font:600 22px/1.3 var(--num);color:var(--pump)}.lims{display:grid;gap:18px 28px;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr))}.lims b.n{display:block;font-size:30px;line-height:1.2}.sev{color:var(--sysink);font-weight:700}
+</style>
+<section id="v-care" class="view band" hidden><div class="w stk" style="gap:36px">
+ <div class="stk"><h2>故障は、計器の値が動くところから始まる</h2><p>異常を選ぶと、選定中のポンプの曲線と計器の値がどう変わるかを再現します。点線が健全時です。</p><div class="steps" id="faults" role="group" aria-label="異常の種類"></div>
+ <div class="two" style="gap:28px"><div class="stk"><div class="lg"><span style="--c:var(--pump)">ポンプの揚程</span><span style="--c:var(--sys)">管路の抵抗</span><span class="d" style="--c:var(--mut)">健全時</span></div><div class="ch"><svg id="c-fault" height="340" role="img" aria-label="異常時の曲線"></svg></div></div><div class="stk"><table><thead><tr><th>計器</th><th>健全時</th><th>異常時</th></tr></thead><tbody id="ftab"></tbody></table><div id="ftext" class="stk" style="gap:8px" aria-live="polite"></div></div></div><p class="s mut">変化の大きさは学習用の仮定です。傾向の読み取りに使ってください。</p></div>
+ <div class="stk"><h2>やってはいけない運転</h2><div class="types" id="donts"></div></div>
+ <div class="two"><div class="stk"><h2>始動の手順</h2><ol class="ol" id="start"></ol></div><div class="stk"><h2>停止の手順</h2><ol class="ol" id="stop"></ol><div class="msg s"><b>分解や点検の前に</b><br>元電源を切って施錠と札掛けをし、吸込弁と吐出し弁を閉め、ケーシング内の圧力と水を抜いてから始めます。自動運転のポンプは、止まっていても突然回ります。</div></div></div>
+ <div class="stk"><h2>点検で使う数値の目安</h2><div class="lims" id="lims"></div></div>
+ <div class="stk"><h2>点検表</h2><table class="stack"><thead><tr><th>周期</th><th>見るところ</th><th>異常のサイン</th></tr></thead><tbody id="insp"></tbody></table></div>
+ <div class="stk"><h2>消耗品の交換</h2><table class="stack"><thead><tr><th>部品</th><th>交換の目安</th><th>交換のサイン</th></tr></thead><tbody id="cons"></tbody></table></div>
+ <p class="s mut">数値の出典：<a href="https://product-standard-pump.ebara.com/files/handbook/HBL/HBL_manual.pdf">荏原製作所 HBL型 取扱説明書</a>、<a href="https://www.teradapump.co.jp/wp/wp-content/uploads/pdf/manual/setumei_TSJM.pdf">寺田ポンプ製作所 TSJM型 取扱説明書</a>。機種で異なるため、実機ではその機種の取扱説明書を優先してください。</p>
+</div></section>
+<!-- ================= 紹介動画 ================= -->
+<style>
+#v-movie video{display:block;width:100%;aspect-ratio:16/9;background:var(--field);border-radius:10px}.chap{display:flex;flex-wrap:wrap;gap:8px}.chap .n{margin-right:8px}.tr dt{font-weight:700}.tr dd{margin:2px 0 14px;max-width:44em}
+</style>
+<section id="v-movie" class="view band" hidden><div class="w stk" style="gap:20px;max-width:1100px"><h2>動画で見る、このサイトの使い方</h2>
+ <video id="mov" controls playsinline preload="metadata" poster="guide-poster.jpg"><source src="guide.mp4" type="video/mp4">この環境では動画を再生できません。下の台本を読んでください。</video>
+ <div class="stk" style="gap:8px"><h3>場面へ移動</h3><div class="chap" id="chap"></div></div>
+ <details><summary style="min-height:44px;padding-top:8px;cursor:pointer">ナレーションの全文</summary><dl class="tr" id="tran"></dl></details>
+ <p class="s mut">ナレーションは合成音声です(Kokoro-82M、女性の声 jf_alpha)。BGMは、この動画のために合成したオリジナル曲です。</p></div></section>
+</main>
+<footer style="background:var(--field);color:#dcebf9"><div class="w s" style="padding-block:24px">清水・定常流を前提にした学習用の計算です。粘性液、スラリー、多段ポンプは扱いません。</div></footer>
+<script src="calc.js"></script><script src="motor.js"></script><script src="app.js"></script><script src="viewer3d.js"></script><script src="pump3d.js"></script><script src="valves3d.js"></script>
+<script>/* guide.mp4 を置くと「紹介動画」が自動で現れます */fetch('guide.mp4',{method:'HEAD'}).then(r=>{if(r.ok)document.getElementById('navMovie').hidden=false}).catch(()=>{})</script>
+</body></html>

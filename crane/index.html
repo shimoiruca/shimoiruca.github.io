@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>クレーン運転シミュレータ</title>
+<meta name="description" content="天井クレーン、レードルクレーン、ガントリークレーン、アンローダを3Dで運転するシミュレータ。部品の分解図と点検の解説付き。">
+<link rel="canonical" href="https://shimoiruca.github.io/crane/">
+<meta name="claude:search" content="天井クレーン、レードルクレーン、ガントリークレーン、アンローダを3Dで運転するシミュレータ。レバーやキーで走行・横行・巻上を操作し、荷の振れを抑えて作業を完了する。電動機、減速機、ブレーキ、ドラムなどの部品を分解図で見て、しくみと点検箇所を学べる。黄色い機械塗装の見た目の、クレーンゲーム兼学習サイト。">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=M+PLUS+1p:wght@400;500;700;800&display=swap">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body data-view="home">
+<header>
+  <a class="brand" href="#home">クレーン運転シミュレータ</a>
+  <nav aria-label="表示の切り替え">
+    <a id="navDrive" href="#drive-overhead">運転する</a>
+    <a id="navParts" href="#parts-oh-all">部品を見る</a>
+  </nav>
+</header>
+
+<main>
+  <div id="stage">
+    <canvas id="gl" aria-label="クレーンの3D表示"></canvas>
+    <div id="labels"></div>
+    <p id="loading">運転場を組み立てています…</p>
+
+    <section id="home">
+      <h1>クレーン運転<wbr>シミュレータ</h1>
+      <p>荷を揺らさず、ねらった所へ。4種類のクレーンを運転し、動かしている機械の中まで見られます。</p>
+      <div id="pick" role="radiogroup" aria-label="クレーンを選ぶ"></div>
+      <div class="go"><a id="goDrive" class="btn main" href="#drive-overhead">運転する</a><a id="goParts" class="btn" href="#parts-oh-all">部品を見る</a></div>
+      <small>うしろの画面は、お手本運転の様子です。</small>
+    </section>
+
+    <section id="hud" aria-label="運転の計器と操作">
+      <div id="step">
+        <div class="row"><b id="sName"></b><span id="sTime">0:00</span></div>
+        <div class="prog"><i id="sProg"></i></div>
+        <p id="sText"></p>
+        <dl id="sOff"><div><dt>横行</dt><dd id="oX"></dd></div><div><dt>走行</dt><dd id="oZ"></dd></div><div><dt>高さ</dt><dd id="oY"></dd></div></dl>
+      </div>
+      <div id="gauge">
+        <svg id="scope" viewBox="-50 -50 100 100" role="img" aria-label="荷の振れ"><circle r="46"/><circle r="23"/><path d="M-46 0H46M0-46V46"/><circle id="dot" r="7"/></svg>
+        <dl>
+          <div class="w"><dt>荷重</dt><dd><span id="gW"></span><em id="gWr"></em></dd><i><b id="gWb"></b></i></div>
+          <div><dt>振れ</dt><dd id="gS"></dd></div>
+          <div><dt>つり具の高さ</dt><dd id="gH"></dd></div>
+          <div><dt id="gPn">巻上出力</dt><dd id="gP"></dd></div>
+          <div id="gXw"><dt id="gXn"></dt><dd id="gX"></dd></div>
+        </dl>
+      </div>
+      <p id="toast" role="status"></p>
+      <div id="tools">
+        <button id="bCam" type="button">視点: 追従</button>
+        <button id="bAnti" type="button" aria-pressed="true">振れ止め</button>
+        <button id="bWind" type="button">風: なし</button>
+        <button id="bSpd" type="button">速さ ×1</button>
+        <button id="bAuto" type="button" aria-pressed="false">お手本</button>
+        <button id="bSnd" type="button" aria-pressed="false">音</button>
+        <button id="bRe" type="button">やり直す</button>
+        <button id="bHelp" type="button">操作方法</button>
+      </div>
+      <div id="levers">
+        <div class="lv h" data-ax="x"><span>横行</span><div class="tr"><i></i></div><kbd>A / D</kbd></div>
+        <div class="lv" data-ax="z"><span>走行</span><div class="tr"><i></i></div><kbd>W / S</kbd></div>
+        <div class="mid"><button id="bAct" type="button">玉掛け</button><button id="bStop" type="button">非常停止</button></div>
+        <div class="lv" data-ax="aux"><span id="auxN">開閉</span><div class="tr"><i></i></div><kbd>E / Q</kbd></div>
+        <div class="lv" data-ax="y"><span>巻上</span><div class="tr"><i></i></div><kbd>↑ / ↓</kbd></div>
+      </div>
+    </section>
+
+    <div id="xctl">
+      <label for="ex">分解</label><input id="ex" type="range" min="0" max="100" value="75">
+      <button id="bSpin" type="button" aria-pressed="false">動かす</button>
+      <button id="bName" type="button" aria-pressed="true">名前</button>
+    </div>
+  </div>
+
+  <aside id="parts" aria-label="部品の解説">
+    <div id="pCr" class="seg" role="tablist" aria-label="クレーンの種類"></div>
+    <div id="pSet" class="seg sub" role="tablist" aria-label="装置"></div>
+    <h2 id="pT"></h2><p id="pL"></p>
+    <div id="pD" aria-live="polite"></div>
+    <ol id="pI"></ol>
+    <form id="calc">
+      <h3>巻上電動機の計算</h3>
+      <p>数値を変えると、必要な出力やトルクがすぐに変わります。</p>
+      <div id="cIn"></div><div id="cOut"></div>
+    </form>
+    <p class="src">点検の基準値は<a href="https://www.mhlw.go.jp/web/t_doc?dataId=74022010">クレーン構造規格</a>と<a href="https://www.mhlw.go.jp/web/t_doc?dataId=74020000">クレーン等安全規則</a>によります。形と寸法は学習用に簡略化しています。実機の点検は、その機械の取扱説明書に従ってください。</p>
+  </aside>
+</main>
+
+<dialog id="dlg"></dialog>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+<script src="js/kit.js"></script>
+<script src="js/cranes.js"></script>
+<script src="js/sim.js"></script>
+<script src="js/parts.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

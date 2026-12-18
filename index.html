@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>Shimoiruca シミュレータ</title>
+<meta name="claude:search" content="ブラウザで動く自作ゲームとシミュレータを集めた日本語のポータルサイト。電気機関車、クレーン、苔のピラミッド、吊り橋、炭鉱、水車発電機、送電線、ポンプ、チョッパ回路が一枚の風景画に並び、絵の名札か下の一覧から作品を開ける。種類での絞り込みと、作品リンクのコピーができる。Game portal, simulator collection, portfolio.">
+<meta name="description" content="電気機関車やクレーンの運転、苔のピラミッド散策、タコマナロウズ橋、三池炭鉱、発電機や電気回路。ブラウザで動く自作のゲームとシミュレータを集めたサイトです。">
+<link rel="canonical" href="https://shimoiruca.github.io/">
+<meta property="og:title" content="Shimoiruca シミュレータ">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://shimoiruca.github.io/">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Zen+Kaku+Gothic+New:wght@500;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0b2230);--ink:light-dark(#0d2a38,#eaf4f6);--mut:light-dark(#46616d,#a9c3cd);--line:light-dark(#c3d5dc,#2b4b5b);--sea:light-dark(#0e6482,#0a4157);--red:#d4301c;
+--s1:light-dark(#62bfe0,#0d2b4a);--s2:light-dark(#e4f5ec,#3d6f8c);--m1:light-dark(#a9d3d8,#2f5f78);--m2:light-dark(#68aaa6,#234e5f);--g1:light-dark(#3f8f6b,#1b4d48);--g2:light-dark(#2f7658,#153f3d);--g3:light-dark(#86b84f,#3a6a45);--sun:light-dark(#fff3b8,#f3efd2);--lit:light-dark(#bfe3ea,#ffd65a);--w:light-dark(#2388a6,#125a75)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}html{scroll-padding-top:20px}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 16px/1.75 "Zen Kaku Gothic New","Hiragino Sans","Noto Sans JP",sans-serif;overflow-x:clip}
+h1,h2,h3,p,ul{margin:0}h1,h2,h3{font-family:"Dela Gothic One","Hiragino Sans",sans-serif;font-weight:400;line-height:1.25;word-break:auto-phrase}
+.band{padding:clamp(32px,5vw,64px) max(16px,calc((100% - 1240px)/2),4vw)}
+button,.go{font-family:inherit;font-size:15px;font-weight:700;line-height:1.3;min-height:44px;border-radius:6px;padding:10px 18px;cursor:pointer;border:2px solid currentColor;background:none;color:inherit;text-decoration:none;display:inline-flex;align-items:center}
+:focus-visible{outline:3px solid #ffcf33;outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+#top{background:var(--s1);color:light-dark(#07303f,#fff)}
+#top .hd{padding:clamp(20px,3vw,36px) max(16px,calc((100% - 1240px)/2),4vw) clamp(12px,2vw,20px);display:flex;flex-wrap:wrap;gap:6px 40px;align-items:end;justify-content:space-between}
+h1{font-size:clamp(30px,5vw,52px);line-height:1.1}.hd p{max-width:30em;font-weight:700}
+.pan{overflow-x:auto;scrollbar-width:thin}
+.land{position:relative;width:max(100%,790px);aspect-ratio:16/7}
+.land>svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+.land a{position:absolute;transform:translate(-50%,-100%);background:#fff;color:#0d2a38;font-weight:700;font-size:14px;line-height:1.3;text-decoration:none;white-space:nowrap;border-radius:5px;padding:12px 12px;margin-top:-9px}
+.land a::after{content:"";position:absolute;left:50%;top:100%;margin-left:-7px;border:7px solid transparent;border-top-color:#fff;border-bottom:0}
+.land a:hover{background:var(--red);color:#fff}.land a:hover::after{border-top-color:var(--red)}
+#hint{display:none}@media(max-width:789px){#hint{display:block;font-size:14px;width:100%}}
+#run{animation:run 26s linear -13s infinite}@keyframes run{from{transform:translate(-90px,396px)}to{transform:translate(850px,396px)}}
+@media (prefers-reduced-motion:reduce){#run{transform:translate(385px,396px)}}
+</style>
+<header id="top">
+<div class="hd"><h1>Shimoiruca シミュレータ</h1><p>ブラウザでそのまま動く、自作のゲームとシミュレータです。風景の中の名札を押すと始まります。</p><p id="hint">風景は横に動かせます。</p></div>
+<div class="pan" tabindex="0" aria-label="作品が並ぶ風景"><div class="land" id="land">
+<svg viewBox="0 0 1600 700" aria-hidden="true">
+<defs>
+<linearGradient id="gs" x2="0" y2="1"><stop style="stop-color:var(--s1)"/><stop offset="1" style="stop-color:var(--s2)"/></linearGradient>
+<linearGradient id="gd" x2="1"><stop stop-color="#f3f1e8"/><stop offset="1" stop-color="#b9c0bd"/></linearGradient>
+<linearGradient id="gp" x2="0" y2="1"><stop stop-color="#4b9be8"/><stop offset="1" stop-color="#1454a6"/></linearGradient>
+<clipPath id="ct"><rect x="352" y="300" width="476" height="110"/></clipPath>
+<g id="arch"><path d="M0 0h80v190h-13v-118a27 27 0 0 0-54 0v118H0z" fill="#b9553a"/><path d="M67 190v-118a27 27 0 0 0-5-15l8-6a36 36 0 0 1 6 21v118z" fill="#8c3a29"/><path d="M0 0h80v9H0z" fill="#e6b98f"/><path d="M2 0v-58h5V0M2-50h30v3H2" fill="#3c5560"/></g>
+<g id="wag"><path d="M4-10h76v6H4z" fill="#26343b"/><circle cx="18" cy="-5" r="5.500" fill="#15201f"/><circle cx="66" cy="-5" r="5.500" fill="#15201f"/></g>
+<g id="train">
+<g transform="translate(0)"><use href="#wag"/><path d="M6-38h72v28H6z" fill="#2c6fb0"/><path d="M6-18h72v8H6z" fill="#1d5288"/></g>
+<g transform="translate(84)"><use href="#wag"/><path d="M6-38h72v28H6z" fill="#e9a92b"/><path d="M6-18h72v8H6z" fill="#be811a"/></g>
+<g transform="translate(168)"><use href="#wag"/><path d="M6-38h72v28H6z" fill="#3b8d6a"/><path d="M6-18h72v8H6z" fill="#28694e"/></g>
+<g transform="translate(252)"><path d="M4-10h138v6H4z" fill="#1c272c"/><g fill="#15201f"><circle cx="20" cy="-6" r="6"/><circle cx="40" cy="-6" r="6"/><circle cx="64" cy="-6" r="6"/><circle cx="84" cy="-6" r="6"/><circle cx="108" cy="-6" r="6"/><circle cx="128" cy="-6" r="6"/></g><path d="M8-44h126q6 0 8 8l2 25H4l1-25q0-8 3-8z" fill="#d4301c"/><path d="M4-19h140v8H4z" fill="#9c1f12"/><path d="M4-23h140v4H4z" fill="#fff"/><path d="M11-39h15v13H11zM118-39h17l2 13h-19z" fill="#d7eef5"/><path d="M42-38h14v9H42zM64-38h14v9H64zM86-38h14v9H86z" fill="#6d150c"/><path d="M28-44l10-8-8-7h20M108-44l10-8-8-7h20" fill="none" stroke="#26343b" stroke-width="2.500"/><circle cx="141" cy="-30" r="3" fill="#ffe98a"/></g></g>
+<g id="scene">
+<path d="M0 0h1600v700H0z" fill="url(#gs)"/><circle cx="1120" cy="110" r="46" style="fill:var(--sun)"/>
+<g fill="#fff" opacity=".8"><path d="M420 120q8-32 44-26 18-30 52-14 34-6 40 24 34-2 34 16zM1330 170q8-24 36-20 16-24 44-10 30-4 32 18 24 0 24 12zM700 210q8-20 30-16 12-18 36-6 22-2 24 14 18 0 18 8z"/></g>
+<path d="M0 260L120 130 200 200 330 90 470 270 560 210 700 340 840 250 980 360 1150 280 1330 390 1600 320V700H0z" style="fill:var(--m1)"/><path d="M330 90l48 62-28 4-22-18-24 20-14-36z" fill="#fff" opacity=".85"/>
+<path d="M0 330Q120 200 260 260 360 300 430 420L520 460 640 400Q760 330 900 360 1050 330 1180 430L1260 480V700H0z" style="fill:var(--m2)"/>
+<!-- 海と川 -->
+<path d="M1130 490H1600V700H1060zM400 590Q520 480 640 500 760 520 700 600 660 660 720 700H420Q380 640 400 590z" style="fill:var(--w)"/><path d="M1300 560h90v4h-90zM1440 610h110v4h-110zM1210 640h80v4h-80zM500 540h60v4h-60zM540 620h70v4h-70z" fill="#fff" opacity=".5"/>
+<!-- ダムと発電所 -->
+<path d="M0 340Q60 250 130 300L110 560H0zM230 300Q320 260 362 350V590H210z" style="fill:var(--g1)"/><path d="M90 318h170v30H90z" style="fill:var(--w)"/>
+<path d="M72 334H276L250 520H100z" fill="url(#gd)"/><path d="M66 326h216v12H66z" fill="#8f9a98"/><path d="M140 338h14l2 182h-22zM168 338h14v182h-18zM196 338h14l4 182h-20z" fill="#e9fbff"/><path d="M258 400Q290 410 296 470" fill="none" stroke="#c94b33" stroke-width="13"/>
+<path d="M0 520Q120 490 250 520T420 600L400 700H0z" style="fill:var(--g3)"/><path d="M100 520h150l30 50q-100 24-200 0z" style="fill:var(--w)"/>
+<path d="M248 462h104v86H248z" fill="#f4efe2"/><path d="M336 462h16v86h-16z" fill="#c9c0ab"/><path d="M240 450h120v14H240z" fill="#1d5f74"/><circle cx="292" cy="508" r="31" fill="#173f4c"/><g id="rn" fill="#ffb52e"><path id="bl" d="M292 505q-10-12-3-25 12 8 9 25z"/><use href="#bl" transform="rotate(60 292 508)"/><use href="#bl" transform="rotate(120 292 508)"/><use href="#bl" transform="rotate(180 292 508)"/><use href="#bl" transform="rotate(240 292 508)"/><use href="#bl" transform="rotate(300 292 508)"/></g><circle cx="292" cy="508" r="7" fill="#fff"/>
+<!-- 高架橋(電線はその奥) -->
+<path d="M352 470Q600 440 874 214M352 478Q620 480 874 244M926 214Q1000 300 1060 330M926 244Q1000 330 1060 350" fill="none" stroke="#2c424c" stroke-width="1.800" opacity=".75"/>
+<use href="#arch" x="350" y="400"/><use href="#arch" x="430" y="400"/><use href="#arch" x="510" y="400"/><use href="#arch" x="590" y="400"/><use href="#arch" x="670" y="400"/><use href="#arch" x="750" y="400"/><path d="M350 343H830" stroke="#3c5560" stroke-width="2"/>
+<path d="M334 330h20v76h-20zM826 330h20v76h-20z" fill="#8b9492"/>
+<!-- 送電線 -->
+<path d="M828 400Q850 330 930 350 1010 350 1060 450L1180 500 1060 700H700Q680 620 760 590H828z" style="fill:var(--g1)"/>
+<path d="M868 400L892 190h16l24 210M876 330l48-36M924 330l-48-36M872 372l56-42M928 372l-56-42M884 260l34 34M916 260l-34 34M858 214h84M862 244h76M892 190l-34 24M908 190l34 24" fill="none" stroke="#37474f" stroke-width="5" stroke-linejoin="round"/><path d="M864 214v12M936 214v12M868 244v12M932 244v12" stroke="#fff" stroke-width="4"/>
+<!-- 炭鉱 -->
+<path d="M960 470Q1060 440 1190 480L1150 560H930z" style="fill:var(--g2)"/><path d="M975 392h92v92h-92z" fill="#a8452f"/><path d="M1049 392h18v92h-18z" fill="#7d2f20"/><path d="M967 392l54-30 54 30z" fill="#3d4a52"/><path d="M988 412h14v24h-14zM1012 412h14v24h-14zM1036 412h12v24h-12zM988 448h14v24h-14zM1012 448h14v36h-14z" style="fill:var(--lit)"/>
+<path d="M1094 486l14-196h34l14 196M1104 340h42M1100 390h50M1096 440h58M1104 340l50 50M1146 340l-46 50M1100 390l54 50M1150 390l-54 50M1142 296l-92 100" fill="none" stroke="#4b3a36" stroke-width="7"/><circle cx="1113" cy="282" r="19" fill="none" stroke="#1f2b31" stroke-width="5"/><circle cx="1141" cy="282" r="19" fill="none" stroke="#1f2b31" stroke-width="5"/><path d="M1113 263v38M1094 282h66M1141 263v38" stroke="#1f2b31" stroke-width="2.500"/><path d="M1090 300h74v7h-74z" fill="#4b3a36"/>
+<!-- 吊り橋 -->
+<path d="M1160 470l50-18 30 50-30 60h-90zM1560 450l40-20v130h-50z" style="fill:var(--g2)"/>
+<path d="M1190 440Q1240 400 1276 240 1400 470 1508 240 1540 380 1600 430" fill="none" stroke="#243d42" stroke-width="5"/><path d="M1300 300v133M1324 344v81M1348 374v47M1372 392v32M1396 396v40M1420 388v60M1444 368v86M1468 330v122M1488 290v152M1256 316v122M1234 374v64M1530 310v124M1556 372v62" stroke="#243d42" stroke-width="2"/>
+<path d="M1262 560l6-326h16l6 326h-9l-2-110h-6l-2 110zM1494 560l6-326h16l6 326h-9l-2-110h-6l-2 110z" fill="#4c8a7d"/><path d="M1248 556h56v22h-56zM1480 556h56v22h-56z" fill="#c9cdc4"/>
+<path d="M1180 438H1276Q1335 400 1392 432T1508 438H1600v14H1508Q1450 480 1392 446T1276 452H1180z" fill="#d4301c"/><path d="M1276 438Q1335 400 1392 432T1508 438" fill="none" stroke="#ffd9c7" stroke-width="4"/>
+<!-- 岸壁クレーンとコンテナ船 -->
+<path d="M1150 700l22-48h230v48z" fill="#aeb6b0"/><path d="M1172 652h230v7h-233z" fill="#e3e5dc"/><path d="M1412 642H1600V700H1428z" fill="#27394a"/><path d="M1422 678H1600v22H1428z" fill="#9c2f22"/>
+<path d="M1434 627h34v15h-34zM1506 627h34v15h-34zM1542 612h34v15h-34z" fill="#2c6fb0"/><path d="M1470 627h34v15h-34zM1542 627h34v15h-34z" fill="#e36a2c"/><path d="M1506 612h34v15h-34zM1578 627h22v15h-22z" fill="#3b8d6a"/>
+<path d="M1330 641h44v5h-44z" fill="#26343b"/><path d="M1332 625h34v16h-34z" fill="#3b8d6a"/><circle cx="1338" cy="648" r="4" fill="#15201f"/><circle cx="1364" cy="648" r="4" fill="#15201f"/>
+<path d="M1372 514L1300 572M1372 514L1462 572M1372 514L1546 572" fill="none" stroke="#8a6d00" stroke-width="2.500"/><path d="M1312 576v70M1388 576v70M1312 612h76M1388 576l-16-62-18 62M1312 612l76-36" fill="none" stroke="#f5c400" stroke-width="8" stroke-linejoin="round"/><path d="M1276 570h286v11h-286z" fill="#f5c400"/><path d="M1276 578h286v3h-286z" fill="#b89200"/><path d="M1284 551h42v19h-42z" fill="#f4efe2"/><path d="M1290 556h30v6h-30z" fill="#33464f"/><path d="M1302 644h20v8h-20zM1378 644h20v8h-20z" fill="#33373a"/>
+<path d="M1474 581h26v6h-26zM1460 583h13v13h-13z" fill="#33464f"/><path d="M1478 587v12M1496 587v12" stroke="#26343b" stroke-width="2"/><path d="M1470 598h34v4h-34z" fill="#f5c400"/><path d="M1470 602h34v15h-34z" fill="#d4301c"/>
+<!-- 手前の岸 -->
+<path d="M690 700Q700 590 830 580 1000 560 1130 600L1090 700z" style="fill:var(--g3)"/><path d="M0 660Q240 600 470 640T740 700H0z" style="fill:var(--g3)"/>
+<!-- 苔のピラミッド -->
+<path d="M0 640Q20 596 48 612 60 590 84 606L110 700H0zM200 640Q214 598 244 608 262 586 286 612 312 606 322 644L340 700H200z" style="fill:var(--g2)"/>
+<path d="M20 676h260v24H20zM46 652h208v24H46zM72 628h156v24H72zM98 604h104v24H98zM122 576h56v28h-56z" fill="#a9ab92"/><path d="M196 676h84v24h-84zM188 652h66v24h-66zM180 628h48v24h-48zM172 604h30v24h-30zM160 576h18v28h-18z" fill="#7d826c"/><path d="M114 568h72v9h-72z" fill="#c3c4aa"/>
+<path d="M134 604h32l10 96h-52z" fill="#d6d5bd"/><path d="M133 614h34M132 624h36M131 634h38M130 644h40M129 654h42M128 664h44M127 674h46M126 684h48M125 694h50" stroke="#8c8f78" stroke-width="2.500"/><path d="M141 582h18v22h-18z" fill="#2b3327"/><circle cx="150" cy="598" r="6" fill="#7fd6ee"/><circle cx="148" cy="597" r="1" fill="#172012"/><circle cx="152.500" cy="597" r="1" fill="#172012"/>
+<path d="M112 568q8-7 20-4 10-6 22 0 16-4 34 4v4l-8 5-6-5-12 4-8-4-14 5-10-5-8 5zM96 604h28l-4 7-7-3-6 8-5-7zM178 604h26l-3 6-8-2-5 8-6-6zM70 628h44l-6 9-9-4-8 9-9-8-8 3zM186 628h44l-5 6-10-2-7 9-9-8zM44 652h52l-8 10-12-5-9 9-10-8-9 3zM196 652h60l-6 8-12-3-9 10-12-8-12 4zM18 676h66l-9 11-14-5-11 9-12-9-14 4zM204 676h78l-7 9-15-4-11 10-15-8-18 5z" fill="#5d9a3c"/>
+<g fill="#fff"><circle cx="34" cy="662" r="4"/><circle cx="268" cy="650" r="4"/><circle cx="290" cy="672" r="4.500"/><circle cx="12" cy="684" r="4.500"/></g><g fill="#ffcf33"><circle cx="34" cy="662" r="1.500"/><circle cx="268" cy="650" r="1.500"/><circle cx="290" cy="672" r="1.700"/><circle cx="12" cy="684" r="1.700"/></g>
+<!-- ポンプ -->
+<path d="M455 700v-58h130" fill="none" stroke="#0f3f7c" stroke-width="26"/><path d="M620 600v-70h64" fill="none" stroke="url(#gp)" stroke-width="28"/><path d="M674 506h12v48h-12z" fill="#0f3f7c"/><path d="M540 690h186v10H540z" fill="#7b8988"/><circle cx="606" cy="640" r="52" fill="url(#gp)"/><circle cx="606" cy="640" r="34" fill="#0c3a73"/><path d="M606 640q-4-22 14-30M606 640q20-10 30 8M606 640q16 16 2 32M606 640q-12 20-30 8M606 640q-22-2-20-22" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round"/><path d="M658 630h20v18h-20z" fill="#b8c4c6"/><path d="M678 606h74v64h-74z" fill="#e9a92b"/><path d="M678 650h74v20h-74z" fill="#b97e17"/><path d="M690 612v54M704 612v54M718 612v54M732 612v54" stroke="#b97e17" stroke-width="3"/><path d="M688 670h54l8 22h-70z" fill="#46575c"/>
+<!-- 回路の看板 -->
+<path d="M862 620h12v80h-12zM1046 620h12v80h-12z" fill="#5b3f30"/><path d="M822 520h276v136H822z" fill="#123d8f"/><path d="M822 520h276v136H822zM830 528v120h260V528z" fill="#fff" fill-rule="evenodd"/>
+<g fill="none" stroke="#fff" stroke-width="4"><path d="M858 578v-24h28a9 9 0 0 1 18 0 9 9 0 0 1 18 0 9 9 0 0 1 18 0h36M1000 554h62v18M1062 610v18H858v-34M968 554v22M968 628v-20l-14-26M1020 554v34M1020 598v30M1006 588h28M1006 598h28"/><path d="M1062 572l-8 5 16 7-16 7 16 7-16 7 8 5M844 578h28M851 590h14"/></g><path d="M976 542l22 12-22 12z" fill="#ffcf33"/><path d="M1000 541v26" stroke="#ffcf33" stroke-width="5"/>
+</g>
+</defs>
+<use href="#scene"/><g clip-path="url(#ct)"><g id="run"><use href="#train" x="-400"/></g></g>
+</svg>
+</div></div>
+</header>
+
+<style>
+#list{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:40px 28px;margin-top:28px}
+.bar{display:flex;flex-wrap:wrap;gap:16px 32px;align-items:center;justify-content:space-between}h2{font-size:clamp(24px,3.2vw,34px)}
+.tabs{display:flex;flex-wrap:wrap;gap:8px}.tabs button{border-color:var(--line)}.tabs button[aria-pressed=true]{background:var(--sea);border-color:var(--sea);color:#fff}
+article{display:flex;flex-direction:column;gap:10px}article .pic{display:block;border-radius:8px;overflow:hidden}article svg{display:block;width:100%;aspect-ratio:8/5}
+h3{font-size:21px}article p{line-height:1.7}article ul{padding:0;list-style:none;color:var(--mut);font-size:15px}article li{padding:5px 0;border-top:1px solid var(--line);line-height:1.55}
+.act{display:flex;flex-wrap:wrap;gap:8px;margin-top:auto;padding-top:4px}.go{background:var(--red);border-color:var(--red);color:#fff}.go:hover{background:#b02312}.act button{border-color:var(--line)}
+@media(min-width:900px){article.big{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1.9fr) minmax(0,1fr);gap:10px 32px}article.big .pic{grid-row:1/5}article.big svg{height:100%;aspect-ratio:16/8}article.big h3{font-size:32px;align-self:end}}
+@media(max-width:899px){#list{grid-template-columns:repeat(2,minmax(0,1fr))}article.big{grid-column:1/-1}article.big svg{aspect-ratio:16/8}}
+@media(max-width:560px){#list{grid-template-columns:minmax(0,1fr)}}
+footer{background:var(--sea);color:#fff}footer p{max-width:46em}
+</style>
+<main class="band">
+<div class="bar"><h2>作品一覧</h2><div class="tabs" id="tabs" role="group" aria-label="種類で絞り込む"></div></div>
+<div id="list"></div>
+<p id="say" role="status" style="position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)"></p>
+</main>
+<footer class="band"><p><b>遊ぶ前に</b><br>どの作品もインストールは要りません。3D表示のある作品は、読み込みに少し時間がかかることがあります。動きが重いときは、ほかのタブを閉じるか、パソコンで開いてみてください。</p></footer>
+
+<script>
+{
+/* 作品を足すときは、この配列に1件加えます。
+   url=開く先、view=風景から切り抜く範囲、at=名札の位置(%)、tag=種類 */
+const works=[
+{id:'loco',name:'峠から港へ 電気機関車',short:'電気機関車',tag:['play'],at:[40,47],view:'345 285 460 230',train:1,
+ url:'densha/',
+ text:'山岳、渓谷、荒野、大都会へ。電気機関車を運転して、終着駅の停止位置を目指します。',
+ more:['本線、遺跡、渓谷、山越え、大都会、荒野と、トロッコで走る「秘宝の坑道」','機関車5形式。展示館で回して眺められます','前進・停止・後進だけの簡単操作も選べます','大都会の鉄道網やヘリコプターからの眺めも']},
+{id:'crane',name:'クレーン運転シミュレータ',short:'クレーン',tag:['play','machine'],at:[85.7,73.4],view:'1200 492 400 200',
+ url:'crane/',
+ text:'天井クレーン、レードルクレーン、ガントリークレーン、アンローダを3Dで運転。荷の揺れを抑えて、ねらった所へ運びます。',
+ more:['溶けた鉄を転炉へ注ぐ、船のコンテナを下ろすなど4つの作業','自動で動くお手本運転と、運転の採点','電動機や減速機など、部品の3D分解図と点検の解説']},
+{id:'pyramid',name:'苔のピラミッド散策',short:'苔のピラミッド',tag:['play'],at:[9.2,80.5],view:'0 556 300 144',
+ url:'pyramid/',
+ text:'密林に眠る石のピラミッドを、一人称視点で好きなように歩きます。頂上の祭壇では、光るイルカの親子が待っています。',
+ more:['森に咲く七輪の白い花を探して、祭壇に供える','時刻や霧を変えられ、ランタンも使えます','ランタンの灯る地下の炭坑と地底湖、ドローン飛行も']},
+{id:'tacoma',name:'タコマナロウズ橋シミュレータ',short:'タコマ橋',tag:['play','machine'],at:[87,34],view:'1190 225 400 250',
+ url:'https://shimoiruca.github.io/Tacoma-narrows/',
+ text:'1940年に風で落ちた吊り橋を3Dで再現。風速や桁の形を変えて、ねじれから落橋までを見られます。',
+ more:['カルマン渦と応力の色表示','ヘリコプターやタンカーからの視点']},
+{id:'miike',name:'三池炭鉱 3Dシミュレーター',short:'三池炭鉱',tag:['play'],at:[70.5,37],view:'950 250 272 170',
+ url:'miike/',
+ text:'昭和10年代ごろの炭鉱町を歩く想像復元。時刻を動かすと、人波や潮の満ち引きが変わります。',
+ more:['ケージで地下264mの坑内へ','炭鉱電車への乗車、盆踊りの夜']},
+{id:'generator',name:'同期発電機（水力発電）の学習室',short:'同期発電機',tag:['elec','machine'],at:[12,45],view:'60 320 352 220',
+ url:'https://shimoiruca.github.io/synchronous-generator/',
+ text:'フランシス水車発電機を断面の3Dモデルで見て回り、励磁や調速機を自分で動かして学びます。',
+ more:['等価回路と特性曲線','電験三種・二種の過去問をもとにした問題']},
+{id:'reactive',name:'有効電力と無効電力の実験室',short:'有効・無効電力',tag:['elec'],at:[56.2,26],view:'740 180 320 200',
+ url:'reactive-power/',
+ text:'送電系統のジオラマとベクトル図で、目に見えない無効電力の動きを追いかけます。',
+ more:['進みと遅れの無効電力を色と形で区別','力率、励磁、負荷をスライダーで調整','電力用コンデンサや同期調相機の働き']},
+{id:'pump',name:'ポンプ選定シミュレータ',short:'ポンプ選定',tag:['machine'],at:[38,83],view:'440 500 320 200',
+ url:'pump/',
+ text:'流量や配管の条件から全揚程と運転点を計算し、学習用の架空ポンプから合う1台を選びます。',
+ more:['ポンプと逆止弁の3D分解モデル','性能曲線の読み方と故障診断']},
+{id:'chopper',name:'チョッパ回路シミュレータ',short:'チョッパ回路',tag:['elec'],at:[60,74.500],view:'800 500 320 200',
+ url:'https://shimoiruca.github.io/boost-converter/',
+ text:'降圧・昇圧・昇降圧を切り替え、動く回路図で電流の流れと波形を確かめます。',
+ more:['コイルとコンデンサにたまる量を表示','デューティ比、周波数、L・C・Rを変更']}
+];
+const kinds={all:'すべて',play:'遊ぶ・眺める',elec:'電気を学ぶ',machine:'機械と構造'};
+const $=i=>document.getElementById(i);
+$('land').insertAdjacentHTML('beforeend',works.map(w=>`<a href="${w.url}" style="left:${w.at[0]}%;top:${w.at[1]}%">${w.short}</a>`).join(''));
+$('list').innerHTML=works.map((w,i)=>`<article id="${w.id}"${i>2?'':' class="big"'}><a class="pic" href="${w.url}" tabindex="-1" aria-hidden="true"><svg viewBox="${w.view}" preserveAspectRatio="xMidYMid slice"><use href="#scene"/>${w.train?'<use href="#train" x="375" y="396"/>':''}</svg></a>
+<h3>${w.name}</h3><p>${w.text}</p><div><ul>${w.more.map(m=>`<li>${m}</li>`).join('')}</ul><div class="act" style="padding-top:12px"><a class="go" href="${w.url}" aria-label="${w.name}を開く">${w.tag[0]==='play'?'遊ぶ':'開く'}</a><button type="button" data-u="${w.url}" aria-label="${w.name}のリンクをコピー">リンクをコピー</button></div></div></article>`).join('');
+$('tabs').innerHTML=Object.entries(kinds).map(([k,n])=>`<button type="button" data-k="${k}" aria-pressed="${k==='all'}">${n}</button>`).join('');
+$('tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+ for(const x of $('tabs').children)x.setAttribute('aria-pressed',x===b);
+ works.forEach(w=>$(w.id).style.display=b.dataset.k==='all'||w.tag.includes(b.dataset.k)?'':'none')});
+$('list').addEventListener('click',async e=>{const b=e.target.closest('button[data-u]');if(!b)return;let t='コピーしました';
+ try{await navigator.clipboard.writeText(new URL(b.dataset.u,location.href).href)}catch{t='コピーできませんでした'}
+ b.textContent=t;$('say').textContent=t;setTimeout(()=>b.textContent='リンクをコピー',2000)});
+}
+</script>
+</body>
+</html>

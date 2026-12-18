@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>峠から港へ 電気機関車</title>
+<meta name="description" content="山岳、渓谷、荒野、大都会を走る電気機関車の3D運転ゲーム。かんたん操作と本格操作を選べ、ブラウザでそのまま遊べます。">
+<link rel="canonical" href="https://shimoiruca.github.io/densha/">
+<meta name="claude:search" content="電気機関車を運転する3Dゲーム。山岳地帯、ジャングル、工場地帯を結ぶ路線、古代遺跡の神殿内を通るルート、れんが橋とトンネルが続く急勾配の渓谷ルート、川沿いの登山道と峠を越える山越えルート、高架ハイウェイの下から高層ビル街とコンテナターミナルへ向かう大都会ルートを、単機回送または貨物列車で走る。マスコンとブレーキの本格操作か、前進・停止・後進だけの簡単操作を選べる。勾配、信号、行き違い、交直セクションに対応して定位置停車を目指す。機関車は5形式から選べ、展示館で回して眺めたり各部の解説を読んだりできる。山では鹿や熊などの動物がランダムに現れる。運転台、前面展望、飛行船、追尾・沿線・空撮カメラ付き。自動運転の列車をヘリコプターから眺めるモードと、環状線、高速線、モノレールなど大都会の鉄道網を上から眺めるモードもある。鉄道運転シミュレータ、train driving simulator。">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;700&family=Zen+Kaku+Gothic+New:wght@500;700;900&display=swap">
+<style>
+:root{color-scheme:light;--con:#8fa898;--con2:#728b7c;--ink:#14201b;--cream:#f6efdd;--red:#8f1f2b;--red2:#6d1520;--num:"Barlow Condensed","Arial Narrow",sans-serif}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0;overflow:hidden;background:#20302a;color:var(--ink);font:500 16px/1.5 "Zen Kaku Gothic New","Hiragino Sans","Yu Gothic",sans-serif}
+button{font:inherit;color:inherit;cursor:pointer;border:0}
+:focus-visible{outline:3px solid #ffd34d;outline-offset:2px}
+[hidden]{display:none!important}
+#view{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+@media(max-width:620px){body.menu #view{height:26%}}
+</style>
+</head>
+<body class="menu">
+<canvas id="view" aria-label="走行中の景色"></canvas>
+
+<style>
+#menu{position:fixed;inset:0 auto 0 0;width:min(440px,100%);background:var(--red);color:var(--cream);padding:clamp(18px,3.4vh,40px) clamp(18px,4vw,36px);display:flex;flex-direction:column;gap:12px;z-index:5}
+#opts{flex:0 1 auto;overflow:auto;display:flex;flex-direction:column;gap:clamp(12px,2vh,20px)}#opts>*{flex:none}
+#menu h1{font-weight:900;font-size:clamp(34px,6vh,50px);line-height:1.08;margin:0}
+#menu p{margin:0;line-height:1.6}
+@media(min-width:621px) and (max-height:860px){#opts{gap:7px}#go{min-height:50px!important}#fly,#see,#rail{min-height:44px!important}#menu{gap:8px!important}#menu{padding-block:14px}#menu h1{font-size:34px}.seg label{min-height:34px}#opts>p:first-of-type{display:none}.big label{min-height:40px;font-size:17px}#lc>div{padding:3px 10px 5px!important}#lcS{margin-top:2px!important}#menu legend{font-size:14px;padding-bottom:1px!important;line-height:1.35}#menu h1{font-size:28px!important}.big small{font-size:12px}#menu legend{padding-bottom:3px}}
+fieldset{border:0;margin:0;padding:0}
+legend{font-weight:700;padding:0 0 6px}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:4px}
+.seg label{position:relative;display:grid;place-items:center;text-align:center;min-height:46px;padding:4px 6px;background:var(--red2);font-weight:700;font-size:15px;line-height:1.25;cursor:pointer}
+.seg input{position:absolute;opacity:0;inset:0;width:100%;height:100%;margin:0;cursor:pointer}
+.seg label:has(:checked){background:var(--cream);color:var(--red2)}
+.seg label:has(:focus-visible){outline:3px solid #ffd34d;outline-offset:2px}
+.big label{min-height:66px;font-size:19px}.big small{display:block;font-weight:500;font-size:13px}
+#two{display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));grid-auto-flow:column;gap:12px}#two .seg label{padding:4px 2px}
+#lc{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;background:var(--red2)}#lc>button{background:#4d0e16;color:var(--cream);font-size:30px;line-height:1}#lc>button:hover{background:#3a0a10}
+#lc>div{padding:6px 12px 8px}#lcN{display:block;font-weight:900;font-size:18px;line-height:1.3}#lcD{display:block;font-size:13px;line-height:1.35;min-height:1.35em}
+#lcS{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:5px;font-size:13px;line-height:1.25}#lcS i{display:block;height:5px;background:#3a0a10}#lcS b{display:block;height:100%;background:#f2c230}#lcS em{font:700 15px var(--num)}
+#r0~span,#r1~span,#r2~span,#r3~span,#r4~span,#r5~span,#r6~span{font-size:16px;white-space:nowrap}#opts fieldset:first-of-type label{padding:4px 1px}
+#rts{grid-auto-flow:row;grid-template-columns:repeat(4,1fr)}#rts .wd{grid-column:span 2}#mInfo{display:none;background:#4d0e16;padding:12px 14px;border-left:5px solid #f2c230}#mInfo b{font-size:17px}#mInfo p{margin:6px 0 0;font-size:15px;line-height:1.65}#menu.mine .nm{display:none}#menu.mine #mInfo{display:block}
+#go{flex:none;min-height:60px;background:#f2c230;color:#231a05;font-weight:900;font-size:22px}
+#sub{flex:none;display:grid;grid-template-columns:1.12fr 1fr 1fr;gap:6px}#sub button{font-size:15px!important;padding:0 2px;white-space:nowrap}#see,#rail{min-height:50px;background:var(--cream);color:var(--red2);font-weight:700;font-size:17px}#see:hover,#rail:hover{background:#fff}#see:disabled,#rail:disabled{opacity:.5}
+#fly{flex:none;min-height:50px;background:var(--cream);color:var(--red2);font-weight:700;font-size:17px}#fly:hover{background:#fff}#fly:disabled{opacity:.5}
+#go:hover{background:#ffd451}#go:disabled{background:#b98f86;cursor:progress}
+#load{height:6px;background:var(--red2)}#load i{display:block;height:100%;width:0;background:#f2c230}
+details summary{cursor:pointer;font-weight:700;min-height:32px}
+.keys{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;margin:6px 0 0;font-size:15px}.keys dt{font-weight:700;white-space:nowrap}.keys dd{margin:0}
+@media(max-width:620px){#menu{inset:auto 0 0 0;width:100%;max-height:74%;padding:16px}#menu h1{font-size:32px}}
+</style>
+<form id="menu">
+ <div id="opts">
+  <h1>峠から港へ</h1>
+  <p>電気機関車を運転して、終着駅を目指します。</p>
+  <fieldset><legend>ルート</legend><div class="seg big" id="rts">
+    <label><input type="radio" name="route" id="r0" value="main" checked><span>本線<small>工場の港</small></span></label>
+    <label><input type="radio" name="route" id="r1" value="ruins"><span>遺跡<small>神殿へ</small></span></label>
+    <label><input type="radio" name="route" id="r2" value="gorge"><span>渓谷<small>66.7‰</small></span></label>
+    <label><input type="radio" name="route" id="r3" value="yama"><span>山越え<small>川沿い</small></span></label>
+    <label><input type="radio" name="route" id="r4" value="city"><span>大都会<small>高架下</small></span></label>
+    <label><input type="radio" name="route" id="r5" value="west"><span>荒野<small>道路沿い</small></span></label>
+    <label class="wd"><input type="radio" name="route" id="r6" value="mine"><span>秘宝の坑道<small>トロッコの冒険</small></span></label></div></fieldset>
+  <fieldset><legend>操作</legend><div class="seg big">
+    <label><input type="radio" name="ctl" id="k0" value="easy"><span>かんたん<small>前進・停止・後進だけ</small></span></label>
+    <label><input type="radio" name="ctl" id="k1" value="full" checked><span>本格<small>マスコンとブレーキ</small></span></label></div></fieldset>
+  <div id="mInfo"><b>トロッコ 1両で地下を駆け抜ける</b><p>水晶の洞窟、溶岩、神殿の罠、大岩。体を傾けて曲がり、かがんで梁をくぐり、3つの「秘宝のかけら」を集めて出口を目指します。灯りは3つ。ぶつかるたびに1つ消えます。</p></div>
+  <fieldset class="nm"><legend>機関車</legend><input type="hidden" name="loco" id="loco" value="em"><div id="lc">
+    <button type="button" id="lcP" aria-label="前の機関車">‹</button><div aria-live="polite"><strong id="lcN"></strong><span id="lcD"></span><div id="lcS"></div></div><button type="button" id="lcX" aria-label="次の機関車">›</button></div></fieldset>
+  <fieldset id="fCargo" class="nm"><legend>編成</legend><div class="seg">
+    <label><input type="radio" name="cargo" id="cn" value="none">単機回送</label>
+    <label><input type="radio" name="cargo" id="c0" value="container" checked>コンテナ</label>
+    <label><input type="radio" name="cargo" id="c1" value="tank">タンク車</label>
+    <label><input type="radio" name="cargo" id="c2" value="ore">鉱石</label></div></fieldset>
+  <fieldset class="nm"><legend>出発地点</legend><div class="seg">
+    <label><input type="radio" name="start" id="s0" value="0" checked>山岳(全線)</label>
+    <label><input type="radio" name="start" id="s1" value="1">ジャングル</label>
+    <label id="lRuin" hidden><input type="radio" name="start" id="s3" value="3">遺跡の手前</label>
+    <label id="lGorge" hidden><input type="radio" name="start" id="s4" value="4">渓谷の入口</label>
+    <label id="lFac"><input type="radio" name="start" id="s2" value="2">工場地帯</label></div></fieldset>
+  <div id="two">
+  <fieldset id="fCars" class="nm"><legend>貨車の両数</legend><div class="seg">
+    <label><input type="radio" name="cars" id="n0" value="6">6両</label>
+    <label><input type="radio" name="cars" id="n1" value="12" checked>12両</label>
+    <label><input type="radio" name="cars" id="n2" value="18">18両</label></div></fieldset>
+  <fieldset class="nm"><legend>時間帯</legend><div class="seg">
+    <label><input type="radio" name="tod" id="t0" value="day" checked>昼</label>
+    <label><input type="radio" name="tod" id="t1" value="dusk">夕方</label>
+    <label><input type="radio" name="tod" id="t2" value="night">夜</label></div></fieldset>
+  <fieldset><legend>描画</legend><div class="seg">
+    <label><input type="radio" name="gfx" id="g0" value="std" checked>標準</label>
+    <label><input type="radio" name="gfx" id="g1" value="low">軽負荷</label></div></fieldset>
+  </div>
+  <p id="sum" aria-live="polite"></p>
+  <details><summary>操作方法</summary><dl class="keys" id="keys"></dl></details>
+ </div>
+  <div id="load"><i></i></div>
+  <button id="go" disabled>準備中</button>
+  <div id="sub"><button type="button" id="fly" disabled>ヘリから眺める</button><button type="button" id="rail" disabled>大都会の鉄道</button><button type="button" id="see" disabled>車両を鑑賞</button></div>
+</form>
+
+<style>
+#top{position:fixed;inset:0 0 auto 0;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;padding:10px;align-items:start;z-index:2;pointer-events:none}
+#plate{background:#f4c51d;color:#111;width:86px;text-align:center;padding:2px 4px 4px;font-weight:700;font-size:13px;line-height:1.25}
+#plate b{display:block;font:700 46px/1 var(--num)}#plate.over{background:#d7261b;color:#fff}
+#route{width:100%;max-width:720px;justify-self:center;height:86px;display:block;background:rgba(16,28,23,.78)}
+#info{background:rgba(16,28,23,.78);color:#fff;padding:6px 12px;display:grid;grid-template-columns:auto auto;gap:0 10px;font-size:13px;align-items:baseline}
+#info b{font:700 22px/1.15 var(--num);text-align:right}
+#msg{position:fixed;top:108px;left:50%;transform:translateX(-50%);z-index:3;display:grid;gap:6px;justify-items:center;width:min(92%,620px);pointer-events:none}
+#msg div{background:rgba(246,239,221,.95);color:#14201b;padding:7px 16px;font-weight:700;font-size:17px;line-height:1.4}
+#msg .bad{background:#c5241b;color:#fff}#msg .warn{background:#f4c51d}#msg .good{background:#117a55;color:#fff}
+#con{position:fixed;inset:auto 0 0 0;z-index:2;background:linear-gradient(#a3baab,var(--con) 12%,#7f988a);border-top:3px solid #c3d3c8;display:grid;grid-template-columns:96px minmax(0,1fr) 96px;gap:12px;padding:8px max(12px,calc(50% - 560px)) 10px;user-select:none}
+#mid{display:grid;grid-template-rows:auto auto;gap:6px;align-content:center}
+#gauge{width:100%;height:152px;display:block}
+#sw{display:flex;flex-wrap:wrap;gap:5px;justify-content:center}
+#sw button{min-height:38px;padding:0 11px;background:#2c3833;color:#eef3ef;font-weight:700;font-size:14px;border-bottom:3px solid #161e1a}
+#sw button:hover{background:#3d4c45}#sw button:active,#sw button.on{background:#f2c230;color:#1c1604;border-bottom-color:#a67f0c}
+.lev{position:relative;background:#26302c;color:#fff;touch-action:none;cursor:ns-resize;min-height:196px;outline-offset:-3px}
+.lev h2{font-size:13px;font-weight:700;margin:0;text-align:center;line-height:24px;background:#1a221f}
+.lev .slot{position:absolute;left:30px;top:34px;bottom:12px;width:10px;background:#0b0f0d}
+.lev .tk{position:absolute;left:44px;font:700 14px/1 var(--num);transform:translateY(-50%);color:#b9c8c0;white-space:nowrap}
+.lev .tk.cur{color:#ffd34d;font-size:21px}
+.lev .hd{position:absolute;left:8px;width:54px;height:20px;transform:translateY(-50%);background:linear-gradient(#555,#111);border:1px solid #777;border-radius:5px;opacity:.96;width:34px}
+#brk .hd{background:linear-gradient(#d3453a,#7a130c);border-color:#e28a83}
+/* 対応キーの小さな表示。キーボードのない端末では出さない */
+[data-k]::after{content:attr(data-k);margin-left:.5em;font:600 .74em/1 var(--num);opacity:.6;letter-spacing:.02em}#ezb [data-k]::after{font-size:.5em;vertical-align:.25em}#svX::after{font-size:.5em;margin-left:.3em;vertical-align:.15em}
+.ky{position:absolute;right:6px;font:600 12px/1 var(--num);font-style:normal;color:#fff;opacity:.55;pointer-events:none}
+@media(hover:none) and (pointer:coarse){[data-k]::after{content:none}.ky{display:none}}
+#ezb{display:none;grid-template-columns:1fr 1fr 1.3fr;gap:8px}
+#ezb button{min-height:78px;font-weight:900;font-size:26px;color:#fff;background:#2c3833;border-bottom:5px solid #161e1a}#ezb button:hover{background:#3d4c45}
+#ezb #e2.on{background:#117a55;border-color:#07432e}#ezb #e1.on{background:#c5241b;border-color:#6d100b}#ezb #e0.on{background:#1b5fa8;border-color:#0d3563}
+#con.easy{grid-template-columns:minmax(0,1fr)}#con.easy .lev,#con.easy #bsand,#con.easy #bmode,#con.easy #brev,#con.easy #bauto{display:none}
+#con.easy #mid{grid-template-columns:140px minmax(0,1fr);column-gap:16px}#con.easy #gauge{grid-row:1/3;height:140px}#con.easy #ezb{display:grid}
+#top.easy #info :nth-child(3),#top.easy #info :nth-child(4){display:none}
+
+@media(max-width:700px){#con.easy #mid{grid-template-columns:96px minmax(0,1fr);column-gap:8px}#con.easy #gauge{height:96px;grid-row:1}#con.easy #sw{grid-column:1/-1}#ezb button{font-size:20px;min-height:84px}}
+@media(max-width:700px){#top{grid-template-columns:auto 1fr;gap:6px;padding:6px}#route{grid-column:1/-1;grid-row:2;height:62px}#info{justify-self:end;grid-template-columns:repeat(4,auto);gap:0 8px;padding:4px 8px}#info b{font-size:18px}#plate{width:70px}#plate b{font-size:34px}#msg{top:140px}#msg div{font-size:15px;padding:5px 10px}
+ #con{grid-template-columns:74px minmax(0,1fr) 74px;gap:6px;padding:6px}#gauge{height:128px}.lev .slot{left:20px}.lev .tk{left:40px}.lev .hd{left:8px;width:30px}#sw button{padding:0 8px;font-size:13px}}
+@media(max-width:400px){#info span:nth-of-type(1),#info b:nth-of-type(1),#info span:nth-of-type(2),#info b:nth-of-type(2){display:none}}
+</style>
+<div id="hud" hidden>
+  <div id="top">
+    <div id="plate">制限<b id="lim">45</b><span id="nl">km/h</span></div>
+    <canvas id="route" aria-label="路線の縦断図と現在位置"></canvas>
+    <div id="info"><span>経過</span><b id="clk">0:00</b><span>標準</span><b id="par">0:00</b><span id="stn">次停車</span><b id="nst">0m</b><span>スコア</span><b id="sc">1000</b></div>
+  </div>
+  <div id="msg" aria-live="polite"></div>
+  <div id="con">
+    <div class="lev" id="mas" tabindex="0" role="slider" aria-label="マスコン" aria-valuemin="-4" aria-valuemax="8"><h2>マスコン</h2><div class="slot"></div></div>
+    <div id="mid"><canvas id="gauge" aria-label="計器盤"></canvas><div id="ezb"></div><div id="sw"></div></div>
+    <div class="lev" id="brk" tabindex="0" role="slider" aria-label="ブレーキ" aria-valuemin="0" aria-valuemax="8"><h2>ブレーキ</h2><div class="slot"></div></div>
+  </div>
+</div>
+
+<style>
+#sky{position:fixed;inset:auto 0 0 0;z-index:2;display:flex;flex-wrap:wrap;gap:12px 20px;align-items:flex-end;justify-content:space-between;padding:18px max(16px,2vw);pointer-events:none;color:#fff}
+#cap{background:rgba(16,28,23,.78);padding:8px 16px 9px}#cap b{display:block;font-weight:900;font-size:26px;line-height:1.25}#cap span{font-size:15px}
+#skb{display:flex;flex-wrap:wrap;gap:6px;pointer-events:auto;transition:opacity .5s}
+#skb button{min-height:44px;padding:0 14px;background:#26302c;color:#fff;font-weight:700;font-size:15px}#skb button:hover{background:#3d4c45}#skb button.on{background:#f2c230;color:#1c1604}
+#sky.idle #skb:not(:focus-within),#sky.idle #cwb:not(:focus-within){opacity:0}
+#cwb{display:none;pointer-events:auto;transition:opacity .5s;gap:6px}#sky.city #skb{display:none}#sky.city #cwb{display:grid}#cwb div{display:flex;flex-wrap:wrap;gap:5px;justify-content:flex-end}#cwb button{min-height:42px;padding:0 10px;background:#26302c;color:#fff;font-weight:700;font-size:15px}#cwb button:hover{background:#3d4c45}#cwb .on{background:#f2c230;color:#1c1604}#cwb .on:hover{background:#ffd451}
+#sky.city #cap{max-width:560px}
+@media(max-width:620px){#cap b{font-size:21px}#skb button{padding:0 10px;font-size:14px}#cwb div{justify-content:flex-start}#cwb button{padding:0 9px;font-size:13.5px;min-height:40px}}
+</style>
+<div id="sky" hidden><div id="cap"><b id="capT"></b><span id="capS"></span></div><div id="skb"></div><div id="cwb"><div id="cwl"></div><div id="cwc"></div></div></div>
+
+<style>
+body.gal #view{width:calc(100% - 390px)}
+#gal{position:fixed;inset:0 0 0 auto;width:390px;background:#f6efdd;color:#14201b;z-index:4;display:flex;flex-direction:column}
+#gal>header{display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--red);color:var(--cream);padding:8px 10px 8px 20px}#gal>header h2{margin:0;font-size:20px;font-weight:900}
+#gBack{min-height:40px;padding:0 14px;background:#4d0e16;color:var(--cream);font-weight:700}#gBack:hover{background:#3a0a10}
+#gL .w{grid-column:span 5;min-height:40px!important}#gL .w b{font:700 14.5px/1.1 "Zen Kaku Gothic New",sans-serif}#gL button{grid-column:span 4}#gal button[hidden]{display:none}#gL{display:grid;grid-template-columns:repeat(20,1fr);gap:2px;background:#4d0e16}#gL button{background:var(--red2);color:var(--cream);padding:7px 2px;min-height:48px;line-height:1.25}#gL b{display:block;font:700 18px/1.1 var(--num)}#gL span{display:none}#gL .on{background:#f6efdd;color:var(--red2)}
+#gB{overflow:auto;padding:16px 20px;display:flex;flex-direction:column;gap:14px;flex:1}#gB>*{flex:none}
+#gB h3{margin:0;display:flex;align-items:baseline;gap:12px;font-size:17px;font-weight:700}#gN{font:700 46px/1 var(--num);color:var(--red)}
+#gT{margin:0;font-size:15.5px;line-height:1.7}
+#gS{margin:0;display:grid;grid-template-columns:1fr 1fr;gap:0 16px}#gS div{border-top:1px solid #d3c8ab;padding:5px 0}#gS dt{font-size:13px;color:#5d5a4c}#gS dd{margin:0;font-weight:700;font-size:15px;line-height:1.35}
+#gP{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:5px}#gP button{width:100%;min-height:40px;display:flex;align-items:center;gap:8px;background:#e8dec4;text-align:left;font-size:14px;font-weight:700;padding:4px 8px;line-height:1.25}#gP button:hover{background:#dfd2b2}#gP b{flex:none;width:22px;height:22px;border-radius:50%;background:var(--red);color:#fff;font:700 14px/22px var(--num);text-align:center}#gP .on{background:#f2c230}
+#gal h4{margin:0 0 5px;font-size:14px}#gal small{font-size:13px;color:#5d5a4c}
+#gRide{min-height:52px;margin:0 20px 16px;background:#f2c230;color:#231a05;font-weight:900;font-size:18px;flex:none}#gRide:hover{background:#ffd451}
+#gC{position:fixed;left:0;right:390px;bottom:0;padding:12px 16px;display:flex;flex-wrap:wrap;gap:8px 18px;justify-content:center;pointer-events:none}#gC div{display:flex;flex-wrap:wrap;gap:4px;pointer-events:auto;justify-content:center}
+#gC button{min-height:42px;padding:0 13px;background:rgba(28,36,33,.9);color:#fff;font-weight:700;font-size:15px}#gC button:hover{background:#3d4c45}#gC .on{background:#f2c230;color:#1c1604}#gC .on:hover{background:#ffd451}
+#gD button{position:fixed;left:0;top:0;width:28px;height:28px;border-radius:50%;background:var(--red);color:#fff;border:2px solid #fff;font:700 14px/1 var(--num);padding:0}#gD .on{background:#f2c230;color:#1c1604}
+#gX{position:fixed;left:16px;top:16px;width:min(360px,calc(100% - 430px));background:#f6efdd;padding:12px 16px 14px}#gX b{display:block;font-size:18px;padding-right:36px}#gX p{margin:4px 0 0;font-size:15px;line-height:1.65}#gX button{position:absolute;right:6px;top:6px;width:34px;height:34px;background:none;font-size:20px}
+#gSp{position:fixed;left:16px;bottom:118px;color:#fff;font:700 34px/1 var(--num)}#gSp:empty{display:none}
+@media(max-width:820px){body.gal #view{width:100%;height:42%}#gal{inset:42% 0 0 0;width:100%}#gC{position:static;order:0;padding:8px 10px;background:#26302c;gap:6px 12px}#gC{gap:5px 8px}#gC div{gap:3px;flex-wrap:nowrap}#gC button{min-height:38px;padding:0 5px;font-size:12.5px;background:#3a4742;white-space:nowrap}#gC .on{background:#f2c230}#gal>header{padding:5px 8px 5px 14px}#gal>header h2{font-size:17px}#gB{padding:12px 14px}#gRide{margin:0 14px 10px;min-height:46px}#gX{width:calc(100% - 20px);left:10px;top:10px;padding:8px 12px 10px}#gX p{font-size:14px;line-height:1.5}#gSp{bottom:60%;left:10px}}
+</style>
+<section id="gal" hidden>
+  <header><h2>車両展示館</h2><button type="button" id="gBack">メインメニューに戻る</button></header>
+  <div id="gL"></div>
+  <div id="gC"><div id="gV"></div><div id="gA"></div><div id="gM"></div></div>
+  <div id="gB">
+    <h3><span id="gN"></span><span id="gK"></span></h3>
+    <p id="gT"></p>
+    <dl id="gS"></dl>
+    <div><h4>各部の解説</h4><ul id="gP"></ul></div>
+    <small>形式、デザイン、性能はこのゲームのための架空のものです。</small>
+  </div>
+  <button type="button" id="gRide">この機関車で走る</button>
+  <div id="gD"></div><div id="gX" hidden aria-live="polite"><button type="button" aria-label="閉じる">×</button><b id="gXn"></b><p id="gXt"></p></div><div id="gSp"></div>
+</section>
+
+<style>
+.dlg{position:fixed;inset:0;z-index:6;display:grid;place-items:center;background:rgba(10,20,16,.55);padding:16px}
+.dlg>div{background:var(--cream);color:var(--ink);padding:24px 28px;width:min(560px,100%);max-height:100%;overflow:auto;display:grid;gap:14px}
+.dlg h2{margin:0;font-weight:900;font-size:30px;line-height:1.1}
+.dlg .row{display:flex;gap:8px;flex-wrap:wrap}.dlg .row{position:sticky;bottom:-24px;margin:0 -28px -24px;padding:10px 28px 20px;background:var(--cream)}.dlg .row button{flex:1 1 140px;min-height:50px;font-weight:700;background:#26302c;color:#fff}.dlg .row button:first-child{background:var(--red)}
+#res .pt{display:flex;align-items:baseline;gap:14px}#res .pt b{font:700 84px/.9 var(--num);color:var(--red)}#res .pt span{font-weight:900;font-size:22px}
+#res .pt{flex-wrap:wrap;gap:4px 12px!important}#res .pt em{font:700 24px var(--num);color:#5d5a4c}#rK{align-self:center;min-width:58px;height:58px;font:900 42px/58px var(--num);text-align:center;background:#26302c;color:#fff}#rK.kS{background:#f2c230;color:#231a05}#rK.kA{background:var(--red)}#rK.kB{background:#2f6b8f}#rB{margin:0;font-weight:700}#rB:empty{display:none}
+.bars{display:grid;gap:7px}.bars[hidden],.ask .bars{display:none}.bars p{margin:0;font-weight:700}.bars p b{font:700 30px/1 var(--num);color:var(--red)}.bars div{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr) 78px;gap:12px;align-items:center}.bars span{font-weight:700;line-height:1.25}.bars span small{display:block;font-weight:400;font-size:13px;color:#5d5a4c}.bars i{height:12px;background:#d9cfb3}.bars u{display:block;height:100%;background:var(--red);text-decoration:none}.bars div b{font:700 22px var(--num);text-align:right;white-space:nowrap}.bars b small{font-size:14px;color:#5d5a4c}
+#res ul{list-style:none;margin:0;padding:0}#res li{display:flex;justify-content:space-between;gap:12px;border-top:1px solid #cdc3a8;padding:5px 0}#res li b{font:700 20px var(--num)}
+</style>
+<style>
+#home{position:fixed;left:10px;top:132px;z-index:3;min-height:44px;padding:0 16px;background:#26302c;color:#fff;font-weight:700;font-size:15px}#home:hover{background:#3d4c45}#home.w{left:16px;top:16px}#pause.ask #keys2,#pause.ask #pRetry,#pause.ask #pGfx{display:none}#pMenu{white-space:nowrap;flex-basis:190px!important}
+#svw{position:fixed;left:10px;top:182px;z-index:3;display:flex;background:#26302c;color:#fff}#svw[hidden]{display:none}#svw.w{left:16px;top:66px}#svw button{min-width:44px;min-height:44px;background:#26302c;color:#fff;font-weight:700;font-size:24px}#svw button:hover{background:#3d4c45}#svw span{display:grid;min-width:132px;text-align:center;align-content:center;font-weight:700;font-size:15px;line-height:1.2}#svw small{font-size:12px;font-weight:400}
+@media(max-width:700px){#home{left:6px;top:208px;padding:0 12px;font-size:14px}#home.w{left:10px;top:10px}#svw{left:6px;top:258px}#svw.w{left:10px;top:60px}}
+</style>
+<button type="button" id="home" hidden>メインメニューに戻る</button>
+<div id="svw" hidden><button type="button" id="svP" aria-label="前の眺め">‹</button><span><small id="svL">飛行船の眺め</small><b id="svN">おまかせ</b></span><button type="button" id="svX" aria-label="次の眺め">›</button></div>
+<div class="dlg" id="pause" hidden><div><h2 id="pT">一時停止</h2><div class="bars" id="pS"></div><dl class="keys" id="keys2"></dl><div class="row"><button id="pResume">再開する</button><button id="pRetry">最初から</button><button id="pGfx">軽負荷にする</button><button id="pMenu">メインメニューに戻る</button></div></div></div>
+<style>
+#mine{position:fixed;inset:0;z-index:3;pointer-events:none;color:#fff;user-select:none;-webkit-user-select:none}#mine button{pointer-events:auto}
+#mnTop{position:absolute;inset:12px 14px auto;display:flex;justify-content:space-between;gap:12px;align-items:flex-start}#mnTop>div{background:rgba(26,16,10,.72);padding:8px 14px}
+#mnSec{font-weight:900;font-size:20px;display:block}#mnPr{height:6px;background:#4b3a2a;margin-top:6px;width:190px}#mnBar{display:block;height:100%;background:#f2b430;width:0}
+#mnL{display:flex;gap:6px;margin-top:8px}#mnL i{width:17px;height:22px;background:#ffc452;border:3px solid #6b4a24;box-shadow:0 0 12px #ffb03a}#mnL i.off{background:#2a2018;box-shadow:none}
+#mnSc{display:grid;grid-template-columns:auto auto;gap:1px 12px;font-size:14px;align-items:baseline}#mnSc b{font:700 23px/1.05 var(--num);text-align:right}
+#mnRv{position:absolute;top:12px;left:50%;transform:translateX(-50%);width:250px;height:150px;outline:4px solid #b58a3a}#mnRv span{position:absolute;left:0;bottom:0;background:rgba(26,16,10,.8);font-size:13px;font-weight:700;padding:2px 8px}
+#mnMsg{position:absolute;top:24%;left:50%;transform:translateX(-50%);font-weight:900;font-size:27px;background:rgba(26,16,10,.78);padding:6px 22px;white-space:nowrap;max-width:94vw;text-align:center}#mnMsg.bad{background:#a5231a}#mnMsg.good{background:#c98a12}#mnMsg.sec{border-bottom:4px solid #f2b430}
+#mnDo{position:absolute;bottom:196px;left:50%;transform:translateX(-50%);font-weight:900;font-size:25px;background:#f2c230;color:#231a05;padding:8px 22px;max-width:92vw;text-align:center;white-space:nowrap}#mnDo.bad{background:#d2301f;color:#fff}#mnDo.ok{background:#1f8a55;color:#fff}#mnDo.fork{background:#2a1a10;color:#ffe2a0;border:3px solid #f2b430}
+#mine [hidden]{display:none!important}
+#mnG0{position:absolute;bottom:18px;left:50%;transform:translateX(-50%);text-align:center;width:190px}#mnTi{position:relative;width:170px;height:88px;margin:0 auto;border-radius:170px 170px 0 0;background:conic-gradient(from -90deg at 50% 100%,#d2301f 0 34deg,#e0a52a 34deg 52deg,#3f8a5a 52deg 128deg,#e0a52a 128deg 146deg,#d2301f 146deg 180deg,transparent 180deg);opacity:.92}#mnTi::after{content:"";position:absolute;left:22px;right:22px;top:22px;bottom:0;border-radius:150px 150px 0 0;background:#1a100a}#mnTi.warn{animation:mnb .25s infinite alternate}@keyframes mnb{to{filter:brightness(1.7)}}
+#mnN{position:absolute;left:50%;bottom:0;width:6px;height:80px;margin-left:-3px;background:linear-gradient(#fff 48%,transparent 48%);transform-origin:50% 100%;z-index:1}#mnK{position:absolute;left:0;right:0;bottom:2px;z-index:2;font:700 34px/1 var(--num)}#mnK small{font:700 13px var(--num);margin-left:4px}#mnG0 p{margin:5px 0 0;font-size:13px;font-weight:700;background:rgba(26,16,10,.72)}
+.mnP{position:absolute;bottom:18px;display:flex;gap:10px}.mnP button{width:92px;height:92px;background:rgba(58,38,22,.86);color:#ffe9c2;border:3px solid #b58a3a;font-weight:900;font-size:19px;line-height:1.2;touch-action:none}.mnP button{white-space:nowrap;padding:0}.mnP button::after{display:block!important;margin:4px 0 0!important;position:static!important}#mnDn{font-size:17px}.mnP button b{display:block;font-size:32px;line-height:1}.mnP button.on{background:#f2c230;color:#231a05}#mnPl{left:16px}#mnPr2{right:16px}
+#mnS{position:absolute;right:14px;top:118px;display:grid;gap:6px;justify-items:end}#mnS button{min-height:38px;padding:0 13px;background:rgba(26,16,10,.8);color:#fff;font-weight:700;font-size:14px}#mnS button:hover{background:#5c3e22}#mnM.on::before{content:"● ";color:#f2c230}
+#mnFade,#mnRed{position:absolute;inset:0;background:#000;opacity:0;z-index:-1}#mnRed{background:radial-gradient(transparent 40%,#d2301f)}
+#mine.auto .mnP{display:none}#mnDlg{z-index:7}#mnDlg .pt{display:flex;align-items:center;gap:12px}#mnDlg .pt>b{font:700 80px/.9 var(--num);color:var(--red)}#mnDlg .pt em{font:700 24px var(--num);color:#5d5a4c}#mnDlg .pt i{min-width:58px;font:900 42px/58px var(--num);text-align:center;background:#26302c;color:#fff}#mnDlg .kS{background:#f2c230!important;color:#231a05!important}#mnDlg .kA{background:var(--red)!important}#mnDlg .kB{background:#2f6b8f!important}#mnX{display:grid;gap:12px}#mnX p{margin:0;font-weight:700;line-height:1.6}
+@media(max-width:760px){#mnTop{inset:8px 8px auto}#mnTop>div{padding:6px 10px}#mnSec{font-size:16px}#mnPr{width:130px}#mnSc{font-size:12px}#mnSc b{font-size:18px}#mnRv{top:104px;left:8px;transform:none;width:150px;height:96px}#mnMsg{font-size:19px;padding:5px 12px;white-space:normal;width:max-content}#mnDo{font-size:18px;bottom:248px;padding:7px 12px;white-space:normal;width:max-content}.mnP button{width:66px;height:84px;font-size:14px}.mnP button b{font-size:25px}#mnDn{font-size:13px}.mnP{gap:6px;bottom:12px}#mnPl{left:8px}#mnPr2{right:8px}#mnPr2 button{width:60px}#mnG0{bottom:118px;width:150px}#mnTi{width:140px;height:72px}#mnN{height:64px}#mnK{font-size:26px}#mnS{top:100px;right:8px}}
+</style>
+<div id="mine" hidden><div id="mnFade"></div><div id="mnRed"></div>
+ <div id="mnTop"><div><b id="mnSec"></b><div id="mnPr"><i id="mnBar"></i></div><div id="mnL" aria-label="残りの灯り"><i></i><i></i><i></i></div></div><div id="mnSc"><span>宝石</span><b id="mnG">0</b><span>かけら</span><b id="mnB">0/3</b><span>時間</span><b id="mnT">0:00</b></div></div>
+ <div id="mnRv" hidden><span>うしろ</span></div><div id="mnMsg" aria-live="polite" hidden></div><div id="mnDo" hidden></div>
+ <div id="mnS"><button type="button" id="mnC" data-k="C">視点</button><button type="button" id="mnM" class="on" data-k="M">音</button><button type="button" id="mnP" data-k="P">一時停止</button></div>
+ <div id="mnG0"><div id="mnTi"><div id="mnN"></div><div id="mnK"><span id="mnV">0</span><small>km/h</small></div></div><p>トロッコの傾き</p></div>
+ <div class="mnP" id="mnPl"><button type="button" id="mnLf" data-k="A"><b>←</b>左へ</button><button type="button" id="mnRt" data-k="D"><b>→</b>右へ</button></div>
+ <div class="mnP" id="mnPr2"><button type="button" id="mnDk" data-k="Space">かがむ</button><button type="button" id="mnDn" data-k="S">ブレーキ</button><button type="button" id="mnUp" data-k="W">こぐ</button></div></div>
+<div class="dlg" id="mnDlg" hidden><div><h2 id="mnH"></h2><div id="mnX"></div><div class="row"><button id="mnR">再開する</button><button id="mnA">最初から</button><button id="mnQ">メニューへ戻る</button></div></div></div>
+<div class="dlg" id="res" hidden><div><h2 id="rT">運転終了</h2><div class="pt"><b id="rS">0</b><em>/ 1000</em><i id="rK"></i><span id="rG"></span></div><p id="rB"></p><div class="bars" id="rP"></div><ul id="rL"></ul><div class="row"><button id="rRetry">もう一度走る</button><button id="rMenu">メインメニューに戻る</button></div></div></div>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+<script src="js/track.js"></script>
+<script src="js/water.js"></script>
+<script src="js/world.js"></script>
+<script src="js/ruins.js"></script>
+<script src="js/gorge.js"></script>
+<script src="js/yama.js"></script>
+<script src="js/west.js"></script>
+<script src="js/metro.js"></script>
+<script src="js/neon.js"></script>
+<script src="js/city.js"></script>
+<script src="js/animals.js"></script>
+<script src="js/train.js"></script>
+<script src="js/locos.js"></script>
+<script src="js/detail.js"></script>
+<script src="js/minesim.js"></script>
+<script src="js/mine.js"></script>
+<script src="js/gallery.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/hud.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
