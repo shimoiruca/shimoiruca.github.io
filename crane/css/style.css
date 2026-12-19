@@ -14,14 +14,14 @@ h1,h2,h3,p,dl,dd,ol{margin:0;padding:0}
 header{flex:none;display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--y);color:var(--ink);padding:0 max(16px,env(safe-area-inset-left,0px));height:52px}
 header a{color:inherit;text-decoration:none;font-weight:700;white-space:nowrap}
 .brand{font-weight:800;font-size:17px;overflow:hidden;text-overflow:ellipsis}
-nav{display:flex;height:100%}
-nav a{display:flex;align-items:center;padding:0 14px;font-size:15px}
-nav a[aria-current]{background:var(--ink);color:var(--y)}
+header nav{display:flex;height:100%}
+header nav a{display:flex;align-items:center;padding:0 14px;font-size:15px}
+header nav a[aria-current]{background:var(--ink);color:var(--y)}
 main{flex:1;display:flex;min-height:0}
 #stage{position:relative;flex:1;overflow:hidden;background:#b9c2bd;touch-action:none;user-select:none;-webkit-user-select:none}
 #gl{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:grab}
 #loading{position:absolute;inset:auto 0 45%;text-align:center;color:#171713;font-weight:700}
-body:not([data-view=home]) #home,body:not([data-view=drive]) #hud,body:not([data-view=parts]) :is(#parts,#xctl,#labels){display:none}
+body:not([data-view=home]) #home,body:not([data-view=drive]) #hud,body:not([data-view=parts]) :is(#parts,#xctl,#labels),body:not([data-view=guide]) #guide{display:none}
 
 /* 最初の画面 */
 #home{position:absolute;inset:0 auto 0 0;width:min(440px,100%);background:var(--y);color:var(--ink);padding:clamp(20px,4vh,44px) 28px;display:flex;flex-direction:column;gap:16px;overflow:auto;touch-action:pan-y}
@@ -90,7 +90,7 @@ body[data-view=parts] #stage{background:light-dark(#e7e4da,#2a2c2a)}
 #labels{position:absolute;inset:0;pointer-events:none;overflow:hidden}
 #labels button{position:absolute;left:0;top:0;pointer-events:auto;border:0;background:var(--glass);font-size:13px;font-weight:700;padding:3px 8px;min-height:28px;cursor:pointer;white-space:nowrap}#labels .on{background:#006c86;color:#fff;z-index:2}
 @media(min-width:701px) and (max-width:1020px){#pCr{flex-wrap:wrap}}
-@media(max-width:480px){.brand{font-size:14px}nav a{padding:0 9px;font-size:14px}}
+@media(max-width:620px){.brand{font-size:14px}header nav a{padding:0 11px;font-size:14px}header nav span{display:none}}
 @media(max-width:700px){body[data-view=parts] main{flex-direction:column}body[data-view=parts] #stage{flex:0 0 46%}#parts{width:auto;flex:1}}
 
 dialog{border:0;padding:0;width:min(520px,calc(100% - 24px));background:var(--bg);color:var(--fg);max-height:calc(100% - 24px)}dialog::backdrop{background:#0009}
@@ -98,3 +98,31 @@ dialog h2{background:var(--y);color:var(--ink);padding:14px 22px;font-size:24px;
 .pt{font-size:60px;font-weight:800;line-height:1;margin:4px 0 10px}.pt small{font-size:18px;margin-left:8px}
 .kv{display:grid;grid-template-columns:1fr auto;gap:0 14px}.kv>*{padding:6px 0;border-bottom:1px solid var(--line)}.kv b{font-variant-numeric:tabular-nums}.kv .m{color:var(--link)}
 dialog .go{margin-top:18px;flex-wrap:wrap}dialog .btn{color:var(--fg);border-color:var(--fg)}dialog .btn.main{color:#fff;border-color:var(--red)}
+
+/* 解説の画面 */
+body[data-view=guide] main{display:block;overflow:auto;position:relative}
+body[data-view=guide] #stage{height:min(48%,460px);touch-action:pan-y}body[data-view=guide] #gl{pointer-events:none}
+#guide{line-height:1.85;overflow-x:clip}#guide .w{max-width:980px;margin:0 auto;padding:0 max(16px,4vw)}
+#gTabs{background:var(--ink);gap:0;flex-wrap:nowrap;overflow-x:auto}#gTabs a{flex:1 0 auto;text-align:center;color:#fff;text-decoration:none;font-weight:700;font-size:15px;padding:10px 14px;min-height:46px}#gTabs [aria-current]{background:var(--y);color:var(--ink)}
+.gh{background:var(--y);color:var(--ink);padding:28px 0 30px}.gh h1{font-size:clamp(32px,6vw,52px);font-weight:800;line-height:1.1}.gh p{font-size:18px;font-weight:500;line-height:1.7;max-width:36em;margin:12px 0 18px}.gh .go{max-width:420px}
+.gn{display:flex;position:sticky;top:0;z-index:3;background:var(--bg);border-bottom:1px solid var(--line);padding:0 max(8px,calc((100% - 980px)/2))}.scroll{overflow-x:auto}.gn button{flex:none;border:0;background:none;min-height:46px;padding:4px 12px;font-size:14px;font-weight:700;cursor:pointer}.gn button:hover{box-shadow:inset 0 -3px var(--red)}
+#guide section{padding:34px 0 0;scroll-margin-top:40px}#guide section>p{max-width:42em;margin-bottom:12px}#guide h2{font-size:clamp(24px,3.6vw,32px);font-weight:800;line-height:1.3;margin-bottom:14px}#guide h3{font-size:18px;font-weight:800;line-height:1.5}#guide a:not(.btn,#gTabs a){color:var(--link)}#guide small{font-size:13px;color:var(--mut)}
+.fig{margin-bottom:20px;background:light-dark(#eaf3f4,#22302f)}.fig svg{display:block;width:100%;min-width:680px}
+#guide svg text{font:500 14px "M PLUS 1p","Hiragino Sans","Noto Sans JP",sans-serif;fill:var(--fg)}#guide svg text.b{font-weight:800;fill:var(--link)}#guide svg text.w{fill:#fff}
+#guide svg :is(.ye){fill:#f2bd00}.or{fill:#e2621b}.rd{fill:#c8281e}.bl{fill:#2b62a8}.gr{fill:#4f7f72}.wh{fill:#f4f1e8;stroke:#8b908f}.gl{fill:#86b6c4}.dk{fill:#3c4245}.ir{fill:#6d7274}.st{fill:#9aa3a3}.ht{fill:#ff8a1f}.ore{fill:#8a4a34}.lo{fill:#6d7274}.c1{fill:#b8452f}.c2{fill:#2f8a6b}.hu{fill:#27394a}.sea{fill:#4a94a6}.gd{fill:#a9aba2}
+.rp{fill:none;stroke:light-dark(#333,#ddd);stroke-width:2}.rp2{fill:none;stroke:#7d8688;stroke-width:3}.rp3{fill:none;stroke:#c8743a;stroke-width:2.5}.hk{fill:none;stroke:light-dark(#333,#ddd);stroke-width:5}.ld{stroke:var(--mut);stroke-width:1}.ar{stroke:var(--link);stroke-width:2.5}#guide marker path{fill:var(--link)}
+.big{display:grid;grid-template-columns:repeat(4,1fr);gap:0 18px;margin-top:8px}.big div{border-top:3px solid var(--fg);padding-top:6px}.big dt{font-size:14px;color:var(--mut)}.big dd{font-size:clamp(19px,2.8vw,26px);font-weight:800;line-height:1.35}
+.st{list-style:none}ol.st{counter-reset:s;display:grid;grid-template-columns:1fr 1fr;gap:18px 32px}ol.st li{counter-increment:s;display:grid;grid-template-columns:40px 1fr;gap:0 12px}ol.st li::before{content:counter(s);grid-row:1/3;width:40px;height:40px;display:grid;place-items:center;background:var(--ink);color:var(--y);font-weight:800;font-size:19px}ol.st b{font-size:18px;line-height:1.5}ol.st p{line-height:1.75}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.7fr);gap:4px 32px;border-top:1px solid var(--line);padding:16px 0}
+.kd div{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2.4fr);gap:2px 24px;border-top:1px solid var(--line);padding:11px 0}.kd dt{font-weight:800}
+.eq{background:var(--y);color:var(--ink);padding:18px 22px;margin-bottom:18px}.eq b{font-size:clamp(38px,7vw,58px);font-weight:800;line-height:1.15}.eq p{font-weight:700}#guide .eq small{color:var(--ink)}
+.sp .kv2{display:grid;grid-template-columns:repeat(3,1fr);gap:14px 24px;margin-bottom:16px}.kv2 div{border-left:0;background:var(--soft);padding:10px 14px}.kv2 dt{font-size:14px;color:var(--mut)}.kv2 dd{font-weight:800;line-height:1.5}
+.pen{display:grid;grid-template-columns:220px 1fr;gap:24px;align-items:center;background:var(--soft);padding:12px 20px;margin:6px 0 18px}.pen input{display:block;width:100%;min-height:44px;accent-color:var(--red)}.pen label b{font-size:20px;margin-left:6px}.res{font-weight:700}.res b{font-size:34px;font-weight:800;margin-left:8px}
+.rk{border-top:1px solid var(--line);padding:14px 0;display:grid;grid-template-columns:1fr 1.5fr 1.2fr;gap:4px 24px}.rk .do{font-weight:700}.rk .do::before{content:"防ぎ方";display:block;font-size:13px;color:var(--link)}
+.col{display:grid;grid-template-columns:1fr 1fr;gap:20px 36px;margin-bottom:22px}#guide ul{margin:8px 0 0;padding-left:1.3em}#guide .law{list-style:none;padding:0}.law li{border-top:1px solid var(--line);padding:6px 0}.law small{margin-left:8px}.nt{margin-top:14px;font-size:15px}
+#guide .nx{display:flex;gap:10px;flex-wrap:wrap;padding-bottom:48px}#guide .btn:not(.main){color:inherit;border-color:currentColor}#guide .btn{flex:1 1 220px}
+.gh .go .btn{flex:1}
+@media(max-width:700px){ol.st,.col,.two,.rk{grid-template-columns:minmax(0,1fr)}.kd div{grid-template-columns:minmax(0,1fr)}.big,.sp .kv2{grid-template-columns:1fr 1fr}.pen{grid-template-columns:minmax(0,1fr);justify-items:stretch}.pen svg{width:180px;margin:auto}body[data-view=guide] #stage{height:38%}}
+ol.st li{grid-template-rows:auto 1fr}ol.st b{padding-top:6px}#gTabs{position:relative}
+@media(max-width:480px){#home .go{gap:6px}#home .btn{font-size:15px;padding:4px 2px;white-space:nowrap}}
+#guide svg text.g{fill:#6e130c}

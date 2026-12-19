@@ -44,8 +44,8 @@ const water=(w,d,x,z,y)=>{const q=new THREE.PlaneGeometry(w,d);q.rotateX(-PI/2);
 const sea=water(3400,3600,-2300,20,-4),dockW=water(200,120,-500,0,DOCK);
 
 /* ---------- 煙と湯気 ---------- */
-const smokeN=1100,src=[...stacks.map(s=>[s[0],s[2]+1,s[1],1.5,.16]),[-226,19.6,52,.6,.45],[-622,6,18,.35,.6]];
-const smoke=(()=>{const O=[],A=[];for(let i=0;i<smokeN;i++){const s=src[[0,1,2,0,1,2,0,1,2,3,4][i%11]];O.push(s[0],s[1],s[2]);A.push(rnd(),s[3],s[4],rnd())}
+const smokeN=1700,src=[...stacks.map(s=>[s[0],s[2]+1,s[1],1.5,.16]),[-226,19.6,52,.6,.45],[-622,6,18,.35,.6],...stacks2.map(s=>[s[0],s[2]+.8,s[1],s[3]*.6,.3])];
+const smoke=(()=>{const O=[],A=[];for(let i=0;i<smokeN;i++){const s=src[[0,1,2,0,1,2,0,1,2,3,4,5,6,7,5,6][i%16]];O.push(s[0],s[1],s[2]);A.push(rnd(),s[3],s[4],rnd())}
  const q=new THREE.BufferGeometry();q.setAttribute('position',new THREE.Float32BufferAttribute(O,3));q.setAttribute('a',new THREE.Float32BufferAttribute(A,4));
  const m=new THREE.Points(q,new THREE.ShaderMaterial({transparent:true,depthWrite:false,uniforms:uS,vertexShader:`attribute vec4 a;uniform float time,px;varying float o,w;void main(){float l=fract(time*.028+a.x);vec3 p=position;p.y+=a.y*(34.*pow(l,.55)+3.*l);p.x+=a.y*(62.*l*l+16.*l)+sin(a.w*40.+l*7.)*5.*l*a.y;p.z+=a.y*(-14.*l*l)+cos(a.w*70.+l*6.)*7.*l*a.y;vec4 v=modelViewMatrix*vec4(p,1.);gl_PointSize=a.y*(2.2+17.*l)*px/-v.z;gl_Position=projectionMatrix*v;o=smoothstep(0.,.04,l)*pow(1.-l,1.6);w=a.z;}`,
  fragmentShader:`uniform vec3 hor;uniform float li;varying float o,w;void main(){float r=length(gl_PointCoord-.5)*2.;if(r>1.)discard;vec3 c=mix(vec3(.13,.12,.12),vec3(.8),w)*(hor*.6+.3)*(li*.8+.12);gl_FragColor=vec4(c,o*(1.-r*r)*.36);
@@ -54,26 +54,27 @@ const smoke=(()=>{const O=[],A=[];for(let i=0;i<smokeN;i++){const s=src[[0,1,2,0
  }`}));m.frustumCulled=false;m.renderOrder=5;scene.add(m);return m})();
 // 夜の灯りのにじみ
 const halo=(()=>{const q=new THREE.BufferGeometry();q.setAttribute('position',new THREE.Float32BufferAttribute(lamps.flatMap(l=>l.p.toArray()),3));q.setAttribute('color',new THREE.Float32BufferAttribute(lamps.flatMap(l=>l.c.toArray()),3));q.setAttribute('k',new THREE.Float32BufferAttribute(lamps.map(l=>l.k),1));
- const m=new THREE.Points(q,new THREE.ShaderMaterial({transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,vertexColors:true,uniforms:uS,vertexShader:'attribute float k;uniform float px,night;varying vec3 c;void main(){vec4 v=modelViewMatrix*vec4(position,1.);float u=position.y<-20.?.55:night;c=color*u;gl_PointSize=min(clamp(k,.6,2.)*3.4*px/-v.z,220.);gl_Position=projectionMatrix*v;}',fragmentShader:'varying vec3 c;void main(){float r=length(gl_PointCoord-.5)*2.;gl_FragColor=vec4(c*pow(max(1.-r,0.),2.4)*.75,1.);}'}));m.frustumCulled=false;m.renderOrder=6;scene.add(m);return m})();
+ const m=new THREE.Points(q,new THREE.ShaderMaterial({transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,vertexColors:true,uniforms:uS,vertexShader:'attribute float k;uniform float px,night;varying vec3 c;void main(){vec4 v=modelViewMatrix*vec4(position,1.);float u=position.y<-5.5?.55:night;c=color*u;gl_PointSize=min(clamp(k,.6,2.)*3.4*px/-v.z,220.);gl_Position=projectionMatrix*v;}',fragmentShader:'varying vec3 c;void main(){float r=length(gl_PointCoord-.5)*2.;gl_FragColor=vec4(c*pow(max(1.-r,0.),2.4)*.75,1.);}'}));m.frustumCulled=false;m.renderOrder=6;scene.add(m);return m})();
 const PL=[...Array(6)].map(()=>{const l=new THREE.PointLight(0xffffff,0,42,1.6);scene.add(l);return l});let plT=0;
-function placeLights(dt){const c=focus(),und=under(),n=und?1:sky.night;plT-=dt;if(plT<0){plT=.4;const a=lamps.filter(l=>und?l.p.y<-8:l.p.y>-8).map(l=>[l,l.p.distanceToSquared(c)/l.k]).sort((a,b)=>a[1]-b[1]);PL.forEach((p,i)=>{const l=a[i][0];p.position.copy(l.p);p.color.copy(l.c);p.userData=l.k})}PL.forEach((p,i)=>{if(und&&i==5){p.position.copy(c);p.position.y-=.2;p.color.set(0xffe6c0);p.intensity=7;return}const d=p.position.distanceTo(c);p.intensity=n*(und?34:70)*p.userData*smooth(130,60,d)})}
+function placeLights(dt){const c=focus(),und=under(),n=und?1:sky.night;plT-=dt;if(plT<0){plT=.4;const a=lamps.filter(l=>und?l.p.y<-5:l.p.y>-5).map(l=>[l,l.p.distanceToSquared(c)/l.k]).sort((a,b)=>a[1]-b[1]);PL.forEach((p,i)=>{const l=a[i][0];p.position.copy(l.p);p.color.copy(l.c);p.userData=l.k})}PL.forEach((p,i)=>{if(und&&i==5){p.position.copy(c);p.position.y-=.2;p.color.set(0xffe6c0);p.intensity=7;return}const d=p.position.distanceTo(c);p.intensity=n*(und?34:70)*p.userData*smooth(130,60,d)})}
 
 /* ---------- 動く機械 ---------- */
 const rope=()=>{const m=new THREE.Mesh(new THREE.CylinderGeometry(.045,.045,1,6),new THREE.MeshStandardMaterial({color:0x2c2a28}));scene.add(m);return m};
 const span=(m,a,b)=>{const d=b.clone().sub(a),L=d.length();m.position.copy(a).add(b).multiplyScalar(.5);m.scale.set(1,L,1);m.quaternion.setFromUnitVectors(V(0,1,0),d.divideScalar(L))};
-function shaft(x,H0,k,house,hy,coal){
+function shaft(x,H0,k,house,hy,coal,z0=0,D=DEEP){
   const r=1.55*k,top=H0-r,o={x,cages:[],sheaves:[],ropes:[]};
   for(const s of[-1,1]){
-    const w=group(()=>{add(new THREE.TorusGeometry(r,.1,8,36),M.steel,0x3b3230);for(let i=0;i<8;i++)box(.08,r,.1,Math.cos(i*PI/4)*r/2,Math.sin(i*PI/4)*r/2,0,M.steel,0x6a4a3e,0,0,i*PI/4+PI/2);cyl(.2,.2,.5,0,-.25,0,M.steel,0x3b3230)});w.position.set(x+r,top,s*1.15);scene.add(w);o.sheaves.push(w);
+    const w=group(()=>{add(new THREE.TorusGeometry(r,.1,8,36),M.steel,0x3b3230);for(let i=0;i<8;i++)box(.08,r,.1,Math.cos(i*PI/4)*r/2,Math.sin(i*PI/4)*r/2,0,M.steel,0x6a4a3e,0,0,i*PI/4+PI/2);cyl(.2,.2,.5,0,-.25,0,M.steel,0x3b3230)});w.position.set(x+r,top,z0+s*1.15);scene.add(w);o.sheaves.push(w);
     const c=group(()=>{const C=0x9b5a3c;bx(2.1,.14,1.9,0,0,0,M.plank,0x8a735c);bx(2.2,.12,2,0,2.35,0,M.steel,C);for(const a of[-1,1])for(const b of[-1,1])bx(.1,2.35,.1,a*1,0,b*.92,M.steel,C);for(const b of[-1,1]){for(const y of[.5,1.0])bx(2,.06,.05,0,y,b*.92,M.steel,C);for(let i=0;i<7;i++)bx(.035,1,.035,-.85+i*.283,0,b*.92,M.steel,C)}beam(V(-.9,2.45,0),V(0,3.3,0),.08,M.steel,C);beam(V(.9,2.45,0),V(0,3.3,0),.08,M.steel,C);
       if(coal){bx(1.7,.8,1,0,.5,0,M.steel,0x5a4a40);bx(1.5,.3,.85,0,1.2,0,M.coal)}else bx(.14,.14,.14,0,2.15,0,M.deepglow,0xfff0d0)});scene.add(c);o.cages.push(c);
-    const a=rope(),b=rope();b.material.color.set(0x3a3734);span(b,V(x+r+.3,top+r,s*1.15),V(house,hy,s*.8));o.ropes.push(a)}
-  o.set=(f,spin)=>{[f,1-f].forEach((q,i)=>{const y=q*DEEP+(q<.001?.12:0),z=i?1.15:-1.15;o.cages[i].position.set(x,y,z);span(o.ropes[i],V(x,y+3.3,z),V(x,top,z));o.sheaves[i].rotation.z=(i?1:-1)*spin})};
+    const a=rope(),b=rope();b.material.color.set(0x3a3734);span(b,V(x+r+.3,top+r,z0+s*1.15),V(house,hy,z0+s*.8));o.ropes.push(a)}
+  o.set=(f,spin)=>{[f,1-f].forEach((q,i)=>{const y=q*D+(q<.001?.12:0),z=z0+(i?1.15:-1.15);o.cages[i].position.set(x,y,z);span(o.ropes[i],V(x,y+3.3,z),V(x,top,z));o.sheaves[i].rotation.z=(i?1:-1)*spin})};
   o.top=top;o.r=r;return o}
-const sh2=shaft(0,18.9,1,25.6,9,false),sh1=shaft(100,27,1.35,136,11,true);
+const sh2=shaft(0,18.9,1,25.6,9,false),sh1=shaft(100,27,1.35,136,11,true),sh3=shaft(-112,22,1,-86.5,5.5,false,-160,-160),sh4=shaft(-50,26.5,1.1,-17.5,5.5,true,-160,-150);
 const TR=44,DW=13;let hv=DW*.4; // ケージの片道と乗り降り(秒)。実際は約1分
 const cagePos=t=>{const P2=2*(TR+DW),p=((t%P2)+P2)%P2;const e=u=>{const a=.12;return u<a?u*u/(2*a*(1-a)):u>1-a?1-(1-u)**2/(2*a*(1-a)):(u-a/2)/(1-a)};return p<DW?0:p<DW+TR?e((p-DW)/TR):p<2*DW+TR?1:1-e((p-2*DW-TR)/TR)};
 
+const ez=u=>{const a=.18;return u<a?u*u/(2*a*(1-a)):u>1-a?1-(1-u)**2/(2*a*(1-a)):(u-a/2)/(1-a)};
 // 炭車(第一竪坑→桟橋→選炭場→戻り)
 const inst=(fn,n)=>{const o=group(fn),r=o.children.map(m=>{const i=new THREE.InstancedMesh(m.geometry,m.material,n);i.castShadow=i.receiveShadow=true;i.frustumCulled=false;scene.add(i);return i});return{m:r,set(i,x,y,z,ry,sy=1){mA.makeRotationY(ry).setPosition(x,y,z);if(sy!=1)mA.scale(vS.set(1,sy,1));for(const k of r)k.setMatrixAt(i,mA)},done(){for(const k of r)k.instanceMatrix.needsUpdate=true}}};
 const mA=new THREE.Matrix4(),vS=V(1,1,1);
@@ -82,11 +83,33 @@ const tubs=inst(body,NT+NU),tubCoal=inst(()=>{bx(.9,.3,1.45,0,1.05,0,M.coal);bx(
 const loopP=[[90.5,-8],[90.5,-99],[109.5,-99],[109.5,-8]],loopL=[91,19,91,19],loopT=220;
 const onLoop=s=>{s=((s%loopT)+loopT)%loopT;for(let i=0;i<4;i++){if(s<loopL[i]){const a=loopP[i],b=loopP[(i+1)%4],f=s/loopL[i];return[lerp(a[0],b[0],f),lerp(a[1],b[1],f),Math.atan2(b[0]-a[0],b[1]-a[1]),i]}s-=loopL[i]}};
 
+// 斜坑の人車・炭車・ベルト、大浦坑の馬
+const MC=4,ML=5.4,TILT=s=>Math.atan((slopeY(s+.5)-slopeY(s-.5))),mE=new THREE.Euler();
+const manCar=()=>{const o=group(()=>{const C=0x3f5f4a;bx(1.7,.22,5,0,.34,0,M.steel,0x2c2a2a);bx(1.8,.6,.1,0,.55,2.45,M.plain,C);bx(1.8,.6,.1,0,.55,-2.45,M.plain,C);bx(1.9,.1,5.1,0,2.1,0,M.plain,C);for(const a of[-1,1])for(let i=0;i<4;i++)bx(.08,1.6,.08,a*.86,.5,-2.4+i*1.6,M.steel,C);for(let i=0;i<3;i++){bx(1.6,.1,.5,0,.95,-1.5+i*1.6,M.plank,0x9a7a54);bx(1.6,.6,.08,0,1,-1.22+i*1.6,M.plank,0x9a7a54)}for(const a of[-1,1])for(const b of[-1.5,1.5])add(new THREE.CylinderGeometry(.24,.24,.12,12),M.steel,0x222222,mtx(a*.44,.26,b,0,0,PI/2))});scene.add(o);return o};
+const man={a:[...Array(MC)].map(manCar),b:[...Array(MC)].map(manCar),s:0,t:0},mRope=rope(),yRope=rope();
+const seat=(o,x,s)=>{o.position.set(x,slopeY(s)+.02,SZ-s);o.rotation.x=TILT(s)};
+const MT={up:16,run:42,low:12},manPos=t=>{const P2=MT.up+MT.low+2*MT.run;t=((t%P2)+P2)%P2;const A=-3,B=SEND+38;return t<MT.up?A:t<MT.up+MT.run?lerp(A,B,ez((t-MT.up)/MT.run)):t<MT.up+MT.run+MT.low?B:lerp(B,A,ez((t-MT.up-MT.run-MT.low)/MT.run))};
+const sTub=inst(body2,36),sCoal=inst(()=>{bx(.85,.28,1.3,0,1.05,0,M.coal)},36),lump=inst(()=>{add(new THREE.IcosahedronGeometry(.3,0),M.coal,0xffffff,mtx(0,0,0));add(new THREE.IcosahedronGeometry(.2,0),M.coal,0xdddddd,mtx(.35,-.05,.3))},60);
+function body2(){bx(1,.75,1.5,0,.42,0,M.steel,0x77604e);bx(1.08,.1,1.6,0,1.12,0,M.steel,0x54453a);for(const a of[-1,1])for(const b of[-1,1])add(new THREE.CylinderGeometry(.22,.22,.1,10),M.steel,0x333333,mtx(a*.42,.22,b*.48,0,0,PI/2))}
+const tilt=(m,i,x,s,on=1)=>{mE.set(TILT(s),0,0);mA.makeRotationFromEuler(mE).setPosition(x,on?slopeY(s)+.08:-900,SZ-s);for(const k of m.m)k.setMatrixAt(i,mA)};
+const horses=[0,1].map(()=>{const o=new THREE.Group(),B=0x6a4630,b=group(()=>{add(new THREE.SphereGeometry(1,14,10),M.plain,B,new THREE.Matrix4().makeScale(.34,.4,.85).setPosition(0,1.22,0));beam(V(0,1.35,.6),V(0,1.95,1.12),.32,M.plain,B);beam(V(0,1.98,1.02),V(0,1.72,1.55),.24,M.plain,B);for(const a of[-.08,.08])bx(.05,.16,.06,a,2.02,1.05,M.plain,B);beam(V(0,1.5,.52),V(0,2.08,.98),.12,M.plain,0x1c1614);beam(V(0,1.35,-.8),V(0,.7,-1),.1,M.plain,0x1c1614);bx(.74,.3,.2,0,1.2,.5,M.plank,0x3a2a1c)});o.add(b);o.legs=[[-.2,.55],[.2,.55],[-.2,-.55],[.2,-.55]].map(([x,z])=>{const l=group(()=>{bx(.15,1,.17,0,-1,0,M.plain,0x53372a)});l.position.set(x,1,z);o.add(l);return l});scene.add(o);return o});
+const hPath={p:[[165,-145],[166,-133],[176,-125],[200,-125]]};{const L=[0];for(let i=1;i<4;i++)L.push(L[i-1]+Math.hypot(hPath.p[i][0]-hPath.p[i-1][0],hPath.p[i][1]-hPath.p[i-1][1]));hPath.L=L;hPath.len=L[3]}
+function slopes(){
+  if(S.mode!='man')man.t=S.v;else man.t+=S.dt;const s=man.s=manPos(man.t);man.a.forEach((o,i)=>seat(o,-545,s-i*ML));
+  const q=man.q=manPos(S.v+60),sb=Math.min(q,78);man.b.forEach((o,i)=>{const p=sb-i*ML;seat(o,-316.4,p);o.visible=p<66});
+  const up=s-MC*ML+2.4,ue=Math.min(up,0);span(mRope,V(-545,slopeY(up)+.5,SZ-up),V(-545,2.2,-123.4));mRope.visible=up<2;
+  // 第一斜坑:実車が上がると空車が下がる
+  const w=cagePos(S.v*1.2+5);for(let n=0;n<16;n++){const a=n<8,p=(a?lerp(4,86,w):lerp(86,4,w))-(n%8)*1.9,x=a?-579.4:-576.6,on=p<68;tilt(sTub,n,x,p,on);tilt(sCoal,n,x,p,on&&!(a?w>0&&cagePos(S.v*1.2+5.2)>w:cagePos(S.v*1.2+5.2)<w))}
+  const u=cagePos(S.v*1.3+20);for(let n=0;n<4;n++){const p=lerp(3,76,u)-n*1.9,on=p<58;tilt(sTub,16+n,165,p,on);tilt(sCoal,16+n,165,p,on)}
+  for(let n=0;n<60;n++){const p=68-((n*1.3+S.v*2.2)%78);lump.set(n,-320.1+.2*Math.sin(n*7),slopeY(p)+1.08,SZ-p,n)}lump.done();
+  horses.forEach((o,k)=>{const d=(S.v*1.15+k*hPath.len)%(2*hPath.len),b=d>hPath.len,f=b?2*hPath.len-d:d,a=follow(hPath,f),yw=a[2]+(b?PI:0);o.position.set(a[0]+(k?2:0),0,a[1]);o.rotation.y=yw;o.legs.forEach((l,i)=>l.rotation.x=Math.sin(d*2.6+[0,PI,PI*.5,PI*1.5][i])*.42);for(let n=0;n<3;n++){const t=2.6+n*1.8,x=o.position.x-Math.sin(yw)*t,z=o.position.z-Math.cos(yw)*t;sTub.set(20+k*3+n,x,.05,z,yw);sCoal.set(20+k*3+n,x,b?-900:.05,z,yw)}});
+  for(let n=26;n<36;n++){sTub.set(n,0,-900,0,0);sCoal.set(n,0,-900,0,0)}sTub.done();sCoal.done()}
+
 // 電車
 const NW=10,wagon=inst(()=>{bx(2.3,.3,5.5,0,.85,0,M.steel,0x3a3532);bx(2.4,1.35,5.2,0,1.15,0,M.plank,0x6f5a4c);for(let i=0;i<5;i++)bx(2.5,1.4,.1,0,1.13,-2.4+i*1.2,M.steel,0x3a3532);for(const a of[-1,1])for(const b of[-1.6,1.6])add(new THREE.CylinderGeometry(.43,.43,.14,14),M.steel,0x2c2a2a,mtx(a*.53,.43,b,0,0,PI/2));bx(.3,.2,6.2,0,.75,0,M.steel,0x2c2a2a)},NW*2),wcoal=inst(()=>{bx(2.2,.5,5,0,0,0,M.coal);bx(1.5,.34,4.1,0,.5,0,M.coal)},NW*2);
 const locos=[0,1].map(()=>{const l=group(()=>{const C=0x31507a;bx(2.4,.35,11,0,.85,0,M.steel,0x2c2a2a);bx(2.5,2.6,3.6,0,1.2,0,M.plain,C);bx(2.8,.16,4.1,0,3.8,0,M.plain,0x4a4e55);for(const s of[-1,1]){bx(2,1.5,3.3,0,1.2,s*3.5,M.plain,C);bx(2.02,.16,3.32,0,1.75,s*3.5,M.plain,0xe8dcb8);bx(2.6,1,.12,0,.6,s*5.5,M.plain,0xc8a23c);add(new THREE.CylinderGeometry(.2,.2,.2,12),M.glow,0xfff6dd,mtx(0,2.9,s*1.95,PI/2));for(const b of[-.7,.7]){bx(.75,.85,.06,b,2.6,s*1.82,M.glow,0xbfd0d4);bx(.06,.85,.9,s*1.26,2.6,b*1.2,M.glow,0xbfd0d4)}for(const b of[2.3,4.3])add(new THREE.CylinderGeometry(.5,.5,.16,16),M.steel,0x2c2a2a,mtx(s*.53,.5,b,0,0,PI/2)),add(new THREE.CylinderGeometry(.5,.5,.16,16),M.steel,0x2c2a2a,mtx(s*.53,.5,-b,0,0,PI/2));for(let i=0;i<6;i++)bx(.04,.8,.16,s*1.02,1.5,2.2+i*.42,M.plain,0x22395a)}
   beam(V(0,4,-1),V(0,5,.7),.08,M.steel,0x555555);beam(V(0,5,.7),V(0,6.05,-.3),.07,M.steel,0x555555);bx(1.7,.07,.3,0,6.05,-.3,M.steel,0x333333)});scene.add(l);return l});
-const TP={load:22,run:74,un:20},TC=TP.load+TP.un+2*TP.run,XL=56,XU=-562,ez=u=>{const a=.18;return u<a?u*u/(2*a*(1-a)):u>1-a?1-(1-u)**2/(2*a*(1-a)):(u-a/2)/(1-a)};
+const TP={load:22,run:74,un:20},TC=TP.load+TP.un+2*TP.run,XL=56,XU=-562;
 const train=t=>{let p=((t%TC)+TC)%TC;if(p<TP.load)return{x:XL,f:p/TP.load,w:1};p-=TP.load;if(p<TP.run)return{x:lerp(XL,XU,ez(p/TP.run)),f:1,w:1};p-=TP.run;if(p<TP.un)return{x:XU,f:1-p/TP.un,w:p>TP.un*.6?-1:1};p-=TP.un;return{x:lerp(XU,XL,ez(p/TP.run)),f:0,w:-1}};
 const headOf=x=>Math.atan2(-2,trackZ(x-1)-trackZ(x+1)); // 西向き
 const tr=[{},{}];
@@ -113,7 +136,7 @@ const fall=(()=>{const n=420,q=new THREE.BufferGeometry();q.setAttribute('positi
 
 /* ---------- 人びと ---------- */
 const capG=(w,h,d,ox,oy,oz=0)=>{const q=new THREE.BoxGeometry(w,h,d);q.translate(ox,oy,oz);return q};
-const MAXP=760,pm=()=>new THREE.MeshStandardMaterial({roughness:.9});
+const MAXP=900,pm=()=>new THREE.MeshStandardMaterial({roughness:.9});
 const torsoG=new THREE.CylinderGeometry(.2,.17,.64,8);torsoG.scale(1.12,1,.72);torsoG.translate(0,1.12,0);
 const headG=new THREE.SphereGeometry(.125,10,8);headG.translate(0,1.58,.01);
 const hatG=new THREE.CylinderGeometry(.1,.17,.12,10);hatG.translate(0,1.69,0);
@@ -126,7 +149,7 @@ const hide=i=>{for(const m of parts){const e=m.instanceMatrix.array,o=i*16;for(l
 function person(i,x,y,z,yw,o){const s=o.s||1.06,sw=o.sw===undefined?.55:o.sw,w=Math.sin(o.w||0)*sw,bob=Math.abs(Math.cos(o.w||0))*.03*(sw?1:0),l=o.lean||0;y+=bob;
   const f=Math.sin(l)*.82*s,fx=-Math.sin(yw)*f,fz=-Math.cos(yw)*f,Y=y+.82*s*(1-Math.cos(l)); // 腰を軸に前傾
   put(parts[0],i,x+fx,Y,z+fz,yw,l,s);put(parts[1],i,x+fx,Y,z+fz,yw,l,s);put(parts[2],i,x+fx,Y,z+fz,yw,l,o.hat?s:0);put(parts[3],i,x+fx,Y,z+fz,yw,l,o.hat?0:s);
-  put(parts[4],i,x,y,z,yw,w,s);put(parts[5],i,x,y,z,yw,-w,s);const ax=x+Math.sin(yw)*Math.sin(l)*.55*s,az=z+Math.cos(yw)*Math.sin(l)*.55*s,ay=y-.12*l*s;
+  put(parts[4],i,x,y,z,yw,o.sit?-1.35:w,s,o.sit?s*.62:s);put(parts[5],i,x,y,z,yw,o.sit?-1.35:-w,s,o.sit?s*.62:s);const ax=x+Math.sin(yw)*Math.sin(l)*.55*s,az=z+Math.cos(yw)*Math.sin(l)*.55*s,ay=y-.12*l*s;
   put(parts[6],i,ax,ay,az,yw,o.al===undefined?-w*.8-l:o.al,s);put(parts[7],i,ax,ay,az,yw,o.ar===undefined?w*.8-l:o.ar,s);put(parts[8],i,x+fx,Y,z+fz,yw,l,o.lamp?s:0)}
 const skins=[0xd9a883,0xc99470,0xe0b491,0xb98560],work=[0x5d6470,0x6f6657,0x4a5a72,0x7c7a70,0x84745c],kim=[0x40588c,0x8a4a4a,0x9a8a6a,0x4f6f5c,0x7a5a7e,0xc9b48a,0xb5584a,0x5a6a7a,0xe4dac4,0xd08a8a];
 const pick=a=>a[Math.random()*a.length|0],N=(a,b)=>a+(b-a)*Math.random();
@@ -154,44 +177,59 @@ addP(40,i=>{const z=(i-19.5)*2.8+(i<20?-3:3),ph=N(0,9),sh=i%3==2;return{top:pick
 const pickG=new THREE.InstancedMesh((()=>{const a=new THREE.BoxGeometry(.05,.05,.95);a.translate(0,-.58,.38);return a})(),new THREE.MeshStandardMaterial({color:0xb08d63}),40);pickG.frustumCulled=false;pickG.pv=1.4;scene.add(pickG);
 addP(18,i=>{const L=mkPath([[8,i%2?2.1:-2.1],[197,i%2?2.1:-2.1]]),ph=N(0,380);return{top:pick(work),leg:0x3a3530,hat:0xcfc2a0,step(){const s=(S.v*1.2+ph)%(L.len*2),b=s>L.len,a=follow(L,b?2*L.len-s:s);person(this.id,a[0],DEEP+.06,a[1],a[2]+(b?PI:0),{w:s*2.1,hat:1,lamp:1});return 1}}});
 addP(10,i=>{const c=i<5?0:1,p=[[-.7,-.5],[.65,-.55],[-.7,.5],[.6,.5],[0,.6]][i%5];return{top:pick(work),leg:0x3a3530,hat:0xcfc2a0,must:1,step(){if(!c&&S.mode=='cage'&&i!=1&&i!=3)return 0;const g=sh2.cages[c].position;person(this.id,g.x+p[0],g.y+.14,g.z+p[1],p[0]>0?PI/2:-PI/2,{sw:0,hat:1,lamp:1,s:1.03});return 1}}});
+// ほかの坑口の人
+const riders=(cars,n)=>addP(n,i=>{const c=i/6|0,row=(i%6)/2|0,x=i%2?.42:-.42;return{top:pick(work),leg:0x3a3530,hat:0xcfc2a0,must:1,step(){const o=cars[c];if(!o.visible)return 0;if(S.mode=='man'&&cars==man.a&&c==0&&row<1)return 0;const z=-1.5+row*1.6,a=o.rotation.x;person(this.id,o.position.x+x,o.position.y+.22-z*Math.sin(a),o.position.z+z*Math.cos(a),PI,{sw:0,sit:1,hat:1,lamp:1,al:-.75,ar:-.75});return 1}}});
+riders(man.a,24);riders(man.b,24);
+addP(54,i=>{const sp=[[-539.8,-153,-539.8,-133,.75],[-535,-144.5,-495,-144.5,0],[-565,-150,-565,-128,0],[-520,-160,-490,-160,0],[-310.9,-156,-310.9,-134,.75],[-305,-135,-240,-135,0],[-335,-150,-335,-128,0],[-290,-166,-235,-166,0],[-130,-150,-95,-150,0],[-104,-172,-20,-172,0],[-64,-148,-36,-148,0],[155,-150,158,-130,0],[146,-160,146,-135,0],[176,-155,205,-150,0]][i%14],L=mkPath([[sp[0],sp[1]],[sp[2],sp[3]]]),ph=N(0,300),of=N(-.5,.5);return{top:pick(work),leg:0x3b3d44,hat:0xe8dfc8,step(){const s=(S.v*1.1+ph)%(L.len*2),b=s>L.len,a=follow(L,b?2*L.len-s:s);person(this.id,a[0]+of,sp[4]+.02,a[1]+of,a[2]+(b?PI:0),{w:s*2.2,hat:1});return 1}}});
+addP(14,i=>{const x=-545+(i%2?2.5:-2.5),s=SEND+22+i*2.4;return{top:pick(work),leg:0x3a3530,hat:0xcfc2a0,step(){person(this.id,x,slopeY(s)+.02,SZ-s,(i%2?-PI/2:PI/2)+Math.sin(S.v*.4+i)*.4,{sw:0,hat:1,lamp:1});return 1}}});
+addP(3,i=>({top:0x6b5d4e,leg:i?0xb98560:0x3a3530,step(){const s=(S.v*.55+i*7)%20,b=s>10,d=b?20-s:s;if(d<1)return 0;person(this.id,226+(i-1)*.5+d*.1,0,-188+d*.9,b?PI:0,{w:s*3,lean:d<4?.95:.45,al:-.9,ar:-.9,s:1});return 1}}));
 parts.forEach(m=>{m.count=folk.length;m.instanceColor.needsUpdate=true});
 
 /* ---------- カメラ ---------- */
-const O={t:V(0,8,0),yaw:0,p:-.2,d:80},W={x:-105,z:30,y:0,yaw:-PI/2,p:0},ride={yaw:0,p:0},under=()=>cam.position.y<-8&&!S.cut,dirOf=(y,p)=>V(Math.sin(y)*Math.cos(p),Math.sin(p),Math.cos(y)*Math.cos(p));
+const O={t:V(0,8,0),yaw:0,p:-.2,d:80},W={x:-105,z:30,y:0,yaw:-PI/2,p:0},ride={yaw:0,p:0},under=()=>cam.position.y<-5.2&&!S.cut,dirOf=(y,p)=>V(Math.sin(y)*Math.cos(p),Math.sin(p),Math.cos(y)*Math.cos(p));
 const focus=()=>S.mode=='orbit'?O.t:cam.position;
 const places={
- all:['全景',{t:[-150,0,6],yaw:-1.16,p:-.33,d:400}],
- shaft:['竪坑',{t:[-9,6.5,7],yaw:-.86,p:-.2,d:66}],
+ all:['全景',{t:[-165,0,-35],yaw:-1.13,p:-.34,d:430}],
+ shaft:['万田坑',{t:[-9,6.5,7],yaw:-.86,p:-.2,d:66}],
  sort:['選炭場',{t:[88,8,-92],yaw:2.3,p:-.24,d:78}],
  town:['炭鉱町',{t:[-165,3,30],yaw:-1.53,p:-.17,d:62}],
  port:['三池港',{t:[-512,3,-34],yaw:-2.08,p:-.2,d:150}],
+ miyahara:['宮原坑',{t:[-82,8,-160],yaw:2.62,p:-.2,d:88}],
+ miyaura:['宮浦坑',{t:[-303,8,-164],yaw:3.1,p:-.42,d:72}],
+ mikawa:['三川坑',{t:[-556,0,-162],yaw:2.98,p:-.42,d:56}],
+ oura:['大浦坑',{t:[186,3,-164],yaw:2.75,p:-.26,d:74}],
  fest:['盆踊りの夜',{t:[-279,3,82],yaw:.7,p:-.26,d:50,h:19.6}],
  face:['坑内',{walk:[202.3,-1],yaw:.3}],
  cut:['断面',{t:[92,-128,0],yaw:PI,p:.0,d:1380}],
- train:['電車に乗る',{ride:1}],cage:['ケージに乗る',{ride:1}],walk:['歩く',{walk:[-100,30],yaw:PI/2}]};
+ train:['電車に乗る',{ride:1}],cage:['ケージに乗る',{ride:1}],man:['人車に乗る',{ride:1}],walk:['歩く',{walk:[-100,30],yaw:PI/2}]};
 const info={
- all:['昭和のはじめの三池','東の竪坑から西の三池港まで、石炭と人の流れを一つの土地に縮めて並べた模型です。下の時刻を動かすと、交代時間の人波も、潮も、灯りも変わります。',[['出炭','最盛期の1970年度に657万トン']]],
+ all:['昭和のはじめの三池','東の万田坑から西の三池港まで、石炭と人の流れを一つの土地に縮めて並べた模型です。線路の北には、宮原坑・宮浦坑・三川坑・大浦坑も並びます。下の時刻を動かすと、交代時間の人波も、潮も、灯りも変わります。',[['出炭','最盛期の1970年度に657万トン']]],
  shaft:['万田坑 第二竪坑','人の昇り降りを受け持った鋼鉄の櫓です。始業前になると、社宅から来た坑夫が安全燈室に寄り、ここからケージで地下へ降りていきます。',[['完成','1908年(明治41年)'],['櫓の高さ','18.9m'],['坑底まで','264m、約1分']]],
  sort:['第一竪坑と選炭場','石炭は大きい方の第一竪坑から上がります。炭車は桟橋を渡って選炭場へ入り、石やくずを除かれて、真下の貨車へ落とされます。',[['万田坑の操業','1902〜1951年']]],
  town:['炭鉱町','店の裏に長屋の社宅が並びます。三井鉱山は「坑夫納屋」を1919年に「坑夫長屋」、翌年に「鉱夫社宅」と呼び改めました。',[['見どころ','朝夕の通り、共同浴場の煙突']]],
  port:['三池港','有明海は干満の差が大きいため、閘門で船渠の水位を保ち、大きな船を岸に着けました。満潮の前後だけ門が開き、船が入れ替わります。',[['開港','1908年(明治41年)'],['閘門の幅','20.12m'],['門扉1枚','長さ12.17m、重さ91.3トン'],['船渠の水深','8.5m以上を保つ']]],
+ miyahara:['宮原坑','万田坑より先に開かれた竪坑です。手前左が鋼鉄の第二竪坑櫓、右奥が木造だった第一竪坑の櫓です。当時世界最大級のデビーポンプで坑内の水をくみ上げました。囚人が働かされ、「修羅坑」と呼ばれた坑口でもあります。',[['操業','1898〜1931年'],['第二竪坑櫓','高さ約22m、深さ約160m']]],
+ miyaura:['宮浦坑の大斜坑','横から斜めに入っていく坑口です。ベルトコンベアで石炭を途切れなく上げ、坑夫は隣の線路の人車で出入りしました。赤れんがの煙突と坑口は今も残っています。',[['開坑','1888年、大斜坑は1920年代'],['煙突','高さ31.2m、根元の直径4.3m'],['採炭終了','1968年']]],
+ mikawa:['三川坑の2本の斜坑','左が石炭を上げる第一斜坑、右が人を運ぶ第二斜坑です。海の下の炭層へ向けて、約2kmの坑道が斜めに下りていました。1963年の炭じん爆発は、この第一斜坑で起きました。',[['開坑','1940年'],['坑道の断面','幅6.06m、高さ4.35m'],['深さ','海面下520m']]],
+ oura:['大浦坑と昔の横穴','明治のはじめ、蒸気の巻揚機で炭車を引き上げた斜坑です。地上と坑内の平らな所では馬が炭車を引きました。右奥の小さな横穴は、それより前の手掘りの時代を想像したものです。',[['開坑','幕末の安政年間'],['新しい斜坑','1878年、蒸気巻揚機']]],
  fest:['盆踊りの夜','広場の櫓を囲んで踊りの輪が回ります。炭鉱の仕事唄から生まれた「炭坑節」は、三池でも親しまれました。',[['時間','18時半から21時半ごろ']]],
  face:['地下264mの坑内','坑道の先の切羽で、坑夫がつるはしをふるいます。坑木が天井を支え、炭車が竪坑の下まで石炭を運びます。W A S D か矢印キーで歩けます。',[]],
  cut:['竪坑の断面','地上の櫓と地下の坑道を同じ縮尺で見ています。18.9mの櫓の下に、その14倍の深さの竪坑が続きます。',[['左の竪坑','第二竪坑、人用'],['右の竪坑','第一竪坑、石炭用']]],
  train:['炭鉱電車','坑口・港・工場・社宅を結んだ専用鉄道です。西へ向かうときは満載、帰りは空の貨車を押して戻ります。ドラッグで見回せます。',[['はじまり','1878年、馬が引く2.7km'],['三池港まで','1905年に延長'],['全線電化','1923年']]],
  cage:['ケージで坑底へ','鉄のかごに乗って264mを下ります。もう一方のかごが釣り合いで上がってきます。坑底に着いたら「坑内」を押すと歩けます。',[['実際の所要','約1分(ここでは44秒)']]],
+ man:['人車で斜坑へ','三川坑の第二斜坑を、坑夫を乗せた人車で下ります。傾きは約15度です。約2kmの坑道は、ここでは約0.5km、深さ124mに縮めました。',[['実際の深さ','520m'],['切羽まで','乗り換えを重ね、1990年代には片道2時間']]],
  walk:['町を歩く','W A S D か矢印キーで歩き、ドラッグで見回します。Shiftで早足。スマートフォンでは左下の丸を動かします。',[]]};
 let tween=null,trainBase=0;
 function go(id,quick){const pl=places[id],c=pl[1];S.place=id;const wasCut=S.cut;S.cut=id=='cut';tween=null;
   if(c.h!==undefined&&!fest(H()))S.t=Math.floor(S.t/24)*24+c.h;
-  if(c.ride){S.mode=id;ride.yaw=0;ride.p=id=='train'?-.1:-.04;if(id=='cage')hv=DW*.45,ride.yaw=PI/2}
+  if(c.ride){S.mode=id;ride.yaw=0;ride.p=id=='train'?-.1:-.04;if(id=='cage')hv=DW*.45,ride.yaw=PI/2;if(id=='man')man.t=MT.up-6,ride.yaw=PI,ride.p=-.14}
   else if(c.walk){S.mode='walk';W.x=c.walk[0];W.z=c.walk[1];W.y=id=='face'?DEEP:0;W.yaw=c.yaw;W.p=0}
   else{const from=S.mode=='orbit'&&!wasCut&&!S.cut&&!quick&&!calm;S.mode='orbit';const a={x:O.t.x,y:O.t.y,z:O.t.z,yaw:O.yaw,p:O.p,d:O.d},wide=innerWidth/innerHeight<.8?1.35:1,b={x:c.t[0],y:c.t[1],z:c.t[2],yaw:c.yaw,p:c.p,d:c.d*wide};if(from){let dy=b.yaw-a.yaw;while(dy>PI)dy-=2*PI;while(dy<-PI)dy+=2*PI;b.yaw=a.yaw+dy;tween={a,b,u:0}}else setO(b)}
   const n=info[id];$('card').innerHTML=`<h2>${n[0]}</h2><p>${n[1]}</p>${n[2].length?`<dl>${n[2].map(r=>`<dt>${r[0]}</dt><dd>${r[1]}</dd>`).join('')}</dl>`:''}`;$('card').scrollTop=0;if(S.ready)fit();
   document.querySelectorAll('#places button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.id==id));
   $('stick').style.display=S.mode=='walk'&&matchMedia('(pointer:coarse)').matches?'block':'none';S.hintT=7;plT=0}
 const setO=b=>{O.t.set(b.x,b.y,b.z);O.yaw=b.yaw;O.p=b.p;O.d=b.d};
-const free=(x,z)=>{if(W.y<-9)return(x>-13&&x<205.9&&Math.abs(z)<2.5)||(x>200.6&&x<204.6&&Math.abs(z)<58);if(x<-638||x>258||z<-198||z>238||(x<-398&&Math.abs(z)<61.5&&x>-602)||(x<-598&&Math.abs(z)<11.5))return false;if(Math.hypot(x,z)<3.4||Math.hypot(x-100,z)<3.4)return false;return!colliders.some(c=>x>c[0]&&x<c[1]&&z>c[2]&&z<c[3])};
+const free=(x,z)=>{if(W.y<-9)return(x>-13&&x<205.9&&Math.abs(z)<2.5)||(x>200.6&&x<204.6&&Math.abs(z)<58);if(x<-638||x>258||z<-198||z>238||(x<-398&&Math.abs(z)<61.5&&x>-602)||(x<-598&&Math.abs(z)<11.5))return false;if([[0,0],[100,0],...MIYA].some(q=>Math.hypot(x-q[0],z-q[1])<3.4))return false;return!colliders.some(c=>x>c[0]&&x<c[1]&&z>c[2]&&z<c[3])};
 const key={},joy={x:0,y:0};
 function camera(dt){
   if(tween){tween.u=Math.min(1,tween.u+dt/1.8);const f=smooth(0,1,tween.u),o={};for(const k in tween.a)o[k]=lerp(tween.a[k],tween.b[k],f);o.d+=Math.sin(f*PI)*60*Math.min(1,Math.hypot(tween.a.x-tween.b.x,tween.a.z-tween.b.z)/150);setO(o);if(tween.u>=1)tween=null}
@@ -199,22 +237,23 @@ function camera(dt){
   if(S.mode=='orbit'){if(kx||ky){const s=O.d*.7*dt;tween=null;pan(kx*s,ky*s)}const d=dirOf(O.yaw,O.p);cam.position.copy(O.t).addScaledVector(d,-O.d);if(!S.cut)cam.position.y=Math.max(cam.position.y,hillSafe(cam.position.x,cam.position.z)+1.5);cam.lookAt(O.t)}
   else if(S.mode=='walk'){const s=(key.ShiftLeft||key.ShiftRight?8:3.4)*dt,fx=Math.sin(W.yaw),fz=Math.cos(W.yaw),mx=(fx*ky-fz*kx)*s,mz=(fz*ky+fx*kx)*s;if(free(W.x+mx,W.z))W.x+=mx;if(free(W.x,W.z+mz))W.z+=mz;W.b=(W.b||0)+Math.hypot(mx,mz)*2.4;cam.position.set(W.x,W.y+1.62+(calm?0:Math.sin(W.b)*.03),W.z);cam.lookAt(cam.position.clone().add(dirOf(W.yaw,W.p)))}
   else if(S.mode=='cage'){const p=sh2.cages[0].position;cam.position.set(p.x-.8,p.y+1.7,p.z+.1);cam.lookAt(cam.position.clone().add(dirOf(ride.yaw,ride.p)))}
+  else if(S.mode=='man'){const o=man.a[0].position,s=man.s;cam.position.set(o.x+.1,o.y+1.75,o.z-1.95);cam.lookAt(cam.position.clone().add(dirOf(ride.yaw,ride.p+TILT(s))))}
   else{const a=tr[0],want=a.w>0?0:PI;trainBase+=(want-trainBase)*Math.min(1,dt*1.2);const z=trackZ(a.x)-2.5;cam.position.set(a.x-2.4*Math.cos(trainBase),4.75,z+1);cam.lookAt(cam.position.clone().add(dirOf(headOf(a.x)+trainBase+ride.yaw,ride.p)))}
 }
 const hillSafe=(x,z)=>x<X0?-2:(x>X0&&x<X1&&z>Z0&&z<Z1)?0:hillY(x,z);
 function pan(x,y){const f=V(Math.sin(O.yaw),0,Math.cos(O.yaw));O.t.x=clamp(O.t.x+f.x*y-f.z*x,-900,300);O.t.z=clamp(O.t.z+f.z*y+f.x*x,-260,300)}
 
 /* ---------- 1コマ進める ---------- */
-const lab=[['第二竪坑櫓',0,20,0,'shaft'],['第一竪坑櫓',101,29,0,'sort'],['選炭場',100,25,-107,'sort'],['安全燈室・浴室',-20,9,-22,'shaft'],['汽罐場',96,14,52,'shaft'],['山ノ神',-26,5,-52,'shaft'],['専用鉄道',-110,8,-100,'train'],['商店街',-130,9,30,'town'],['社宅',-190,7,140,'town'],['共同浴場',-234,12,43,'town'],['小学校',-339,11,164,'town'],['盆踊りの広場',-279,10,82,'fest'],['三井港倶楽部',-352,15,2,'port'],['船積機',-490,22,-64,'port'],['閘門',-600,4,0,'port'],['雲仙',-3400,330,-120,'all']].map(a=>{const b=document.createElement('button');b.textContent=a[0];b.onclick=()=>go(a[4]);$('labels').append(b);return{b,p:V(a[1],a[2],a[3])}});
+const lab=[['第二竪坑櫓',0,20,0,'shaft'],['第一竪坑櫓',101,29,0,'sort'],['選炭場',100,25,-107,'sort'],['安全燈室・浴室',-20,9,-22,'shaft'],['汽罐場',96,14,52,'shaft'],['山ノ神',-26,5,-52,'shaft'],['専用鉄道',-110,8,-100,'train'],['商店街',-130,9,30,'town'],['社宅',-190,7,140,'town'],['共同浴場',-234,12,43,'town'],['小学校',-339,11,164,'town'],['盆踊りの広場',-279,10,82,'fest'],['三井港倶楽部',-352,15,2,'port'],['船積機',-490,22,-64,'port'],['閘門',-600,4,0,'port'],['宮原坑',-112,24,-160,'miyahara'],['デビーポンプ室',-84,15,-184,'miyahara'],['宮浦坑 大斜坑',-318,4,-175,'miyaura'],['宮浦坑の煙突',-284,33,-150,'miyaura'],['第一斜坑',-578,4,-175,'mikawa'],['第二斜坑',-545,4,-175,'mikawa'],['大浦坑',165,5,-160,'oura'],['手掘りの横穴',226,7,-188,'oura'],['雲仙',-3400,330,-120,'all']].map(a=>{const b=document.createElement('button');b.textContent=a[0];b.onclick=()=>go(a[4]);$('labels').append(b);return{b,p:V(a[1],a[2],a[3])}});
 const vp=V(0,0,0);let lastTram=0,spin=0,hintShown='';
 function step(dt){
-  S.v+=dt;hv+=dt*(S.mode=='cage'?1:S.hoist);if(S.play)S.t+=dt*S.rate/60;const h=H();
+  S.dt=dt;  S.v+=dt;hv+=dt*(S.mode=='cage'?1:S.hoist);if(S.play)S.t+=dt*S.rate/60;const h=H();
   // 空
   let i=0;while(h>=keys[i+1][0])i++;const a=keys[i],b=keys[i+1],f=(h-a[0])/(b[0]-a[0]);sky.top.lerpColors(a[1],b[1],f);sky.hor.lerpColors(a[2],b[2],f);sky.sc.lerpColors(a[3],b[3],f);sky.night=h<12?1-smooth(5,6.4,h):smooth(17.3,18.8,h);
   const isDay=h>5.4&&h<18.4;if(isDay){const g=(h-5.4)/13*PI;sky.sun.set(Math.cos(g),Math.max(Math.sin(g)*.85,.05),.42+.2*Math.sin(g)).normalize()}else sky.sun.set(-.3,.75,.45).normalize();
   const dayI=lerp(a[4],b[4],f);uS.night.value=sky.night;uS.time.value=S.v;uS.li.value=clamp(1-sky.night*.8);
   // 竪坑
-  const c2=cagePos(hv),c1=cagePos(hv*1.35+31);sh2.set(c2,c2*DEEP/sh2.r);sh1.set(c1,c1*DEEP/sh1.r);
+  const c2=cagePos(hv),c1=cagePos(hv*1.35+31);sh2.set(c2,c2*DEEP/sh2.r);sh1.set(c1,c1*DEEP/sh1.r);{const a=cagePos(hv*1.5+12),b=cagePos(hv*1.6+50);sh3.set(a,-a*160/sh3.r);sh4.set(b,-b*150/sh4.r)}slopes();
   S.tub=(S.tub||0)+dt*2.6*S.hoist;const ts=S.tub;for(let n=0;n<NT;n++){const s=ts+n*loopT/NT,q=onLoop(s);tubs.set(n,q[0],7.75,q[1],q[2]);tubCoal.set(n,q[0],q[3]==0?7.75:-900,q[1],q[2])}
   const tc=Math.floor((ts+91)/(loopT/NT));if(tc>lastTram){if(lastTram)S.trams+=tc-lastTram;lastTram=tc}
   {const s=(S.v*3)%190,out=s<95;for(let n=0;n<NU;n++){const tt=n<7,x=tt?(out?104+lerp(0,84,ez(s/95)):104+lerp(84,0,ez((s-95)/95)))-(n*1.9)+2:198-((n-7)*1.9)-lerp(0,84,out?ez(s/95):1-ez((s-95)/95)),z=tt?-1.1:1.1;tubs.set(NT+n,x,DEEP+.1,z,PI/2);tubCoal.set(NT+n,x,(tt?!out:out)?DEEP+.1:-900,z,PI/2)}}
@@ -250,11 +289,11 @@ function ui(h,p,open,lv){
   const m=Math.floor(h*60);$('clock').textContent=`${m/60|0}:${String(m%60).padStart(2,'0')}`;if(document.activeElement!=$('hour')||!S.drag)$('hour').value=m;
   const on2=[6,14,22],s=h>=6&&h<14?'一番方':h>=14&&h<22?'二番方':'三番方',ch=on2.some(t=>{const d=((h-t+12)%24+24)%24-12;return d>-1.1&&d<1.1});
   const st=[['番方',s+(ch?'(交代中)':'')],['揚げた炭車',S.trams+'両'],['積んだ貨車',S.loads+'両'],['潮',(lv>-3?'満ち潮':lv<-6?'引き潮':p<CY/2?'上げ潮':'下げ潮')+(open>.5?'、閘門は開':'、閘門は閉')]];
-  if(S.mode=='cage')st.unshift(['深さ',Math.round(-Math.min(0,sh2.cages[0].position.y))+'m']);$('state').innerHTML=st.map(r=>`<span>${r[0]} <b>${r[1]}</b></span>`).join('');
-  S.hintT-=.25;const t=S.hintT>0?{orbit:S.cut?'':'ドラッグで回す、ホイールやピンチで拡大、右ドラッグか2本指で移動',walk:matchMedia('(pointer:coarse)').matches?'左下の丸で歩き、ドラッグで見回す':'W A S D か矢印キーで歩き、ドラッグで見回す',cage:'まもなくケージが動きます。ドラッグで見回せます',train:'ドラッグで見回せます'}[S.mode]:'';if(t!=hintShown)$('hint').textContent=hintShown=t}
+  if(S.mode=='cage'||S.mode=='man')st.unshift(['深さ',Math.round(-Math.min(0,S.mode=='man'?man.a[0].position.y:sh2.cages[0].position.y))+'m']);$('state').innerHTML=st.map(r=>`<span>${r[0]} <b>${r[1]}</b></span>`).join('');
+  S.hintT-=.25;const t=S.hintT>0?{orbit:S.cut?'':'ドラッグで回す、ホイールやピンチで拡大、右ドラッグか2本指で移動',walk:matchMedia('(pointer:coarse)').matches?'左下の丸で歩き、ドラッグで見回す':'W A S D か矢印キーで歩き、ドラッグで見回す',cage:'まもなくケージが動きます。ドラッグで見回せます',man:'まもなく人車が動きます。ドラッグで見回せます',train:'ドラッグで見回せます'}[S.mode]:'';if(t!=hintShown)$('hint').textContent=hintShown=t}
 
 /* ---------- 操作 ---------- */
-$('places').innerHTML=Object.keys(places).map(k=>`<button data-id="${k}" class="${['train','cage','walk'].includes(k)?'ride':''}">${places[k][0]}</button>`).join('');
+$('places').innerHTML=Object.keys(places).map(k=>`<button data-id="${k}" class="${['train','cage','man','walk'].includes(k)?'ride':''}">${places[k][0]}</button>`).join('');
 $('places').onclick=e=>{const b=e.target.closest('button');if(b){go(b.dataset.id);b.scrollIntoView({block:'nearest',inline:'center',behavior:calm?'auto':'smooth'})}};
 const ptr=new Map();let pin=0;
 canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);ptr.set(e.pointerId,[e.clientX,e.clientY]);pin=0;canvas.focus({preventScroll:true})};
@@ -291,12 +330,13 @@ function sound(dt){if(!A||A.c.state!='running')return;const p=cam.position,U=und
   const q=tr.reduce((a,b)=>Math.abs(a.x-p.x)<Math.abs(b.x-p.x)?a:b),mv=q.x!=XL&&q.x!=XU,tn=S.mode=='train'?1:nearTo(q.x,trackZ(q.x),150);set(A.roll,mv?tn*.34:0);A.clack-=dt;if(mv&&tn>.05&&A.clack<0){A.hit(170,.07,.12*tn,'triangle');setTimeout(()=>A.hit(150,.07,.1*tn,'triangle'),110);A.clack=.95}
   if(S.near&&nearTo(-189,-88,120)>.1){A.bell=(A.bell||0)-dt;if(A.bell<0){A.hit(1150,.4,.07*nearTo(-189,-88,120),'sine',.98);A.bell=.5}}
   if(fest(h)){const n=nearTo(SQ.x,SQ.z,170);A.beat+=dt;if(n>.03&&A.beat>.555){A.beat=0;A.n=(A.n||0)+1;const pat=[1,0,1,1,1,0,1,.5][A.n%8];if(pat)A.hit(92,.5,.5*n*pat,'sine',.55);else A.hit(700,.05,.1*n,'square',.9)}}
+  if(S.mode=='man'){const v=Math.abs(man.s-(A.ms||man.s))/Math.max(dt,.01);A.ms=man.s;A.roll.gain.setTargetAtTime(Math.min(.4,v*.035),A.c.currentTime,.1)}
   if(U&&cam.position.x>150){A.pk=(A.pk||0)-dt;if(A.pk<0){A.hit(1500+Math.random()*900,.09,.05,'triangle',.8);A.pk=.15+Math.random()*.5}}
   for(const t of[6,14,22])if((A.hr<t&&h>=t&&h-t<1))A.siren();A.hr=h}
 
 /* ---------- 画面 ---------- */
 let pr=Math.min(devicePixelRatio||1,innerWidth<700?1.75:2);
-const fit=()=>{const w=innerWidth,h2=innerHeight;R.setPixelRatio(pr);R.setSize(w,h2,false);cam.aspect=w/h2;cam.fov=S.cut?18:S.mode=='cage'?72:w/h2<.8?62:52;const bot=$('dock').offsetHeight,hd=$('head'),open=!hd.classList.contains('shut'),side=w>=860&&open,tp=side||!open?0:hd.getBoundingClientRect().bottom;cam.setViewOffset(w,h2,side?-165:0,Math.round((bot-tp)/2*.8),w,h2);cam.updateProjectionMatrix();uS.px.value=h2*pr/(2*Math.tan(cam.fov*PI/360));$('stick').style.bottom=bot+16+'px';$('hint').style.bottom=bot+12+'px'};
+const fit=()=>{const w=innerWidth,h2=innerHeight;R.setPixelRatio(pr);R.setSize(w,h2,false);cam.aspect=w/h2;cam.fov=S.cut?18:S.mode=='cage'||S.mode=='man'?72:w/h2<.8?62:52;const bot=$('dock').offsetHeight,hd=$('head'),open=!hd.classList.contains('shut'),side=w>=860&&open,tp=side||!open?0:hd.getBoundingClientRect().bottom;cam.setViewOffset(w,h2,side?-165:0,Math.round((bot-tp)/2*.8),w,h2);cam.updateProjectionMatrix();uS.px.value=h2*pr/(2*Math.tan(cam.fov*PI/360));$('stick').style.bottom=bot+16+'px';$('hint').style.bottom=bot+12+'px'};
 addEventListener('resize',fit);
 let last=0,slow=0,cnt=0;
 function frame(t){requestAnimationFrame(frame);const dt=Math.min(.1,(t-last)/1000||0);const raw=t-last;last=t;step(dt);sound(dt);R.render(scene,cam);

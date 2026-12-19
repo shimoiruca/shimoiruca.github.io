@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <title>苔のピラミッド散策</title>
-<meta name="description" content="密林に眠る石のピラミッドと地下の炭坑を、一人称視点で自由に歩く3D散策シミュレータ。">
+<meta name="description" content="密林に眠る石のピラミッドを、一人称視点で自由に歩く3D散策シミュレータ。地下の炭坑では宝探しができます。">
 <link rel="canonical" href="https://shimoiruca.github.io/pyramid/">
-<meta name="claude:search" content="密林に埋もれた石のピラミッドを一人称視点で自由に歩き回る3D散策シミュレータ。石段を登って神殿の祭壇で光るイルカの親子に会い、七輪の白い花を探して供えると大輪の花が咲く。ランタンの灯る地下の炭坑と地底湖も歩ける。時刻や霧の変更、ドローン飛行、ランタン、地図、環境音つき。深い緑と霧の静かな世界。遺跡探検、ウォーキングシミュレーター、walking simulator, jungle temple.">
+<meta name="claude:search" content="密林に埋もれた石のピラミッドを一人称視点で自由に歩き回る3D散策シミュレータ。石段を登って神殿の祭壇で光るイルカの親子に会い、七輪の白い花を探して供えると大輪の花が咲く。ランタンの灯る広い炭坑では、手がかりと音を頼りに宝箱を探す宝探しができる。時刻や霧の変更、ドローン飛行、ランタン、地図、環境音つき。深い緑と霧の静かな世界。遺跡探検、ウォーキングシミュレーター、walking simulator, jungle temple.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@500;700&family=Zen+Kaku+Gothic+New:wght@400;700&display=swap">
 <style>
@@ -44,7 +44,7 @@ button:hover{background:rgba(44,60,32,.9)}
   <img src="poster.jpg" alt="密林に埋もれた石のピラミッドと、錆びたトロッコやクレーン">
   <div>
     <h1>苔のピラミッド散策</h1>
-    <p>密林に眠るピラミッドを、好きなように歩いてください。頂上の祭壇では、光るイルカの親子が待っています。森に咲く七輪の白い花を見つけたら、供えてあげましょう。岩山の坑口からは、地下の炭坑へも入れます。</p>
+    <p>密林に眠るピラミッドを、好きなように歩いてください。頂上の祭壇では、光るイルカの親子が待っています。森に咲く七輪の白い花を見つけたら、供えてあげましょう。岩山の坑口から入る地下の炭坑には、八つの宝が隠れています。</p>
     <div id="bar"><i></i></div>
     <button id="go" disabled>読み込み中</button>
     <ul id="keys"></ul>
@@ -53,7 +53,9 @@ button:hover{background:rgba(44,60,32,.9)}
 
 <style>
 #hud>*{position:fixed;z-index:5}
-#menuBtn{left:calc(14px + var(--l));top:calc(14px + var(--t))}
+#menuBtn{left:calc(14px + var(--l));top:calc(14px + var(--t))}#bookBtn{left:calc(122px + var(--l));top:calc(14px + var(--t))}
+#sense{display:flex;justify-content:center;gap:9px;margin-top:8px}#sense i{width:12px;height:12px;transform:rotate(45deg);border:1.5px solid rgba(243,241,228,.6);background:rgba(13,20,11,.6)}#sense i.on{background:var(--yolk);border-color:var(--yolk);box-shadow:0 0 9px var(--yolk)}
+@media(min-width:900px){#mapBox,#map{width:172px!important}#map{height:172px!important}}
 #mapBox{right:calc(14px + var(--r));top:calc(14px + var(--t));width:132px;text-align:center;pointer-events:none}
 #map{width:132px;height:132px;display:block;border-radius:50%;border:1px solid var(--line)}
 #count{margin-top:6px;font-size:14px;text-shadow:0 1px 4px #000}
@@ -86,7 +88,8 @@ kbd.space{width:60px}kbd.held::after{content:"";position:absolute;left:0;bottom:
 </style>
 <div id="hud" hidden>
   <button id="menuBtn" aria-expanded="false" aria-controls="menu">メニュー</button>
-  <div id="mapBox"><canvas id="map" width="264" height="264" aria-label="周辺の地図"></canvas><div id="count"></div></div>
+  <button id="bookBtn">宝の手帳</button>
+  <div id="mapBox"><canvas id="map" width="264" height="264" aria-label="周辺の地図"></canvas><div id="count"></div><div id="sense" role="img" hidden><i></i><i></i><i></i><i></i><i></i></div></div>
   <ul id="guide" aria-label="キーの割り当て"></ul>
   <div id="dot"></div>
   <div id="say" role="status"><b></b><span></span></div>
@@ -122,6 +125,19 @@ kbd.space{width:60px}kbd.held::after{content:"";position:absolute;left:0;bottom:
   <h2>操作</h2>
   <p id="help"></p>
   <p><button id="reset" style="width:100%">花集めを最初からやり直す</button></p>
+</aside>
+<style>
+#book{position:fixed;z-index:10;left:calc(14px + var(--l));top:calc(66px + var(--t));width:min(400px,calc(100% - 28px));max-height:calc(100% - 84px - var(--t) - var(--b));overflow:auto;background:#eadfbe;color:#2b2113;border-radius:6px;padding:18px 18px 16px}
+#book h2{font:700 22px/1.3 "Shippori Mincho","Hiragino Mincho ProN",serif;margin:0 0 8px}
+#hints{list-style:none;margin:0;padding:0}#hints li{display:grid;grid-template-columns:7.2em minmax(0,1fr);gap:10px;padding:8px 0;border-top:1px solid rgba(43,33,19,.25);font-size:15px;line-height:1.5}
+#hints b{font-family:"Shippori Mincho","Hiragino Mincho ProN",serif}#hints .got b{color:#8a4b00}#hints .got span{opacity:.6}
+#book p{font-size:15px;margin:10px 0 12px}#book button{background:#2b2113;color:#f6eed8;border:0}#book button:hover{background:#4a3a22}#book div{display:flex;flex-wrap:wrap;gap:8px}
+</style>
+<aside id="book" hidden aria-label="宝の手帳">
+  <h2>宝の手帳</h2>
+  <ul id="hints"></ul>
+  <p id="bookEnd"></p>
+  <div><button id="bookClose">閉じる</button><button id="huntReset">隠し場所を変えてやり直す</button></div>
 </aside>
 <script type="module" src="app.js"></script>
 </body>

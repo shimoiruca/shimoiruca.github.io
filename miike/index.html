@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>三池炭鉱 3Dシミュレーター</title>
-<meta name="description" content="昭和10年代ごろの三池炭鉱を想像復元した3Dシミュレーター。万田坑、炭鉱町、炭鉱電車、三池港を歩けます。">
+<meta name="description" content="昭和10年代ごろの三池炭鉱を想像復元した3Dシミュレーター。万田坑や宮原坑などの坑口、炭鉱町、炭鉱電車、三池港を歩けます。">
 <link rel="canonical" href="https://shimoiruca.github.io/miike/">
-<meta name="claude:search" content="昭和10年代ごろの三井三池炭鉱(万田坑・炭鉱町・炭鉱電車・三池港)を歩き回れる3Dシミュレーター。時刻を動かすと交代時間の人波、石炭列車、潮の満ち引きと閘門、盆踊りの夜が変わる。ケージで地下264mの坑内へ降りたり、電車に乗ったりできる。Miike coal mine 3D simulator, walkable diorama, Three.js.">
+<meta name="claude:search" content="昭和10年代ごろの三井三池炭鉱(万田坑・宮原坑・宮浦坑・三川坑・大浦坑・炭鉱町・炭鉱電車・三池港)を歩き回れる3Dシミュレーター。時刻を動かすと交代時間の人波、石炭列車、潮の満ち引きと閘門、盆踊りの夜が変わる。ケージや斜坑の人車で地下へ降りたり、電車に乗ったりできる。Miike coal mine 3D simulator, walkable diorama, Three.js.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Antique&family=Zen+Kaku+Gothic+New:wght@500;700&display=swap">
 <style>
 /* ほうろう看板の白・藍・朱。場面が主役なので、どのテーマでも同じ配色 */
@@ -64,6 +64,7 @@ h1,h2{font-family:"Zen Antique","Hiragino Mincho ProN","Noto Serif JP",serif;fon
 #about label{display:flex;align-items:center;gap:12px;font-size:15px}#about input{flex:1;height:44px;accent-color:var(--red)}
 #about button{border:2px solid var(--ai);border-radius:6px;padding:0 20px;font-weight:700;margin-top:10px}
 #load{position:fixed;inset:0;display:grid;place-content:center;background:#2b2f38;color:#fff;text-align:center;padding:24px}
+@media(min-width:861px){#places{flex-wrap:wrap}#places button{min-height:38px;padding:0 12px}}
 @media(max-width:600px){#head h1{font-size:18px;padding:6px 12px}#card{max-height:30vh}#clock{font-size:24px;width:68px}#time{gap:8px}#speed{width:88px}#state{gap:0 12px;font-size:13px}}
 </style>
 <canvas id="view" tabindex="0" aria-label="三池炭鉱の3D模型。ドラッグで見回し、ホイールやピンチで拡大します"></canvas>
@@ -87,14 +88,16 @@ h1,h2{font-family:"Zen Antique","Hiragino Mincho ProN","Noto Serif JP",serif;fon
 <label>人の数<input id="crowd" type="range" min="10" max="100" value="100"></label>
 <label>巻揚げの速さ<input id="hoist" type="range" min="50" max="250" value="100"></label>
 <h2>史実と、この模型のちがい</h2>
-<p>昭和10年代ごろの万田坑を中心に、炭鉱町と三池港を一つの土地に縮めて並べた想像復元です。実際の坑口・町・港は数キロずつ離れています。</p>
+<p>昭和10年代ごろの万田坑を中心に、ほかの坑口と炭鉱町、三池港を一つの土地に縮めて並べた想像復元です。実際の坑口・町・港は数キロずつ離れています。</p>
+<p>坑口の時代もそろっていません。大浦坑は明治のはじめ、宮原坑は1931年の閉坑より前、三川坑は1940年の開坑より後の姿で、同じ年にすべてが動いていたわけではありません。</p>
 <ul>
-<li>第二竪坑櫓の高さ18.9m、坑底まで264m、閘門の幅20.12m、門扉の長さ12.17mは記録に合わせました。</li>
+<li>第二竪坑櫓の高さ18.9m、坑底まで264m、閘門の幅20.12m、門扉の長さ12.17mは記録に合わせました。宮原坑の櫓(約22m)、宮浦坑の煙突(31.2m)、三川坑の坑道の幅と高さも同じです。</li>
+<li>三川坑の斜坑は約2kmを約0.5kmに縮めました。斜坑のまわりの建物の並びと、大浦坑わきの手掘りの横穴は想像です。水平に入る横坑は、調べた範囲で形や寸法の分かる記録が見つかりませんでした。</li>
 <li>建物の並び、第一竪坑櫓と選炭場の形、船積機の細部、人の数、6時・14時・22時の交代、列車の本数、潮の時刻は、見やすさのために決めた値です。</li>
 <li>人物はすべて架空です。</li>
 </ul>
 <h2>にぎわいの裏側</h2>
-<p>宮原坑では三池集治監の囚人が働かされ、過酷さから「修羅坑」と呼ばれました。1960年には戦後最大の労働争議「三池争議」、1963年には458人が亡くなった炭じん爆発事故が起きています。出炭は1970年度の657万トンが最大で、1997年3月に閉山しました。</p>
+<p>宮原坑では三池集治監の囚人が働かされ、過酷さから「修羅坑」と呼ばれました。戦時中は宮浦坑で朝鮮や中国の人びとが働かされ、宮浦坑と三川坑では連合国の捕虜も働かされました。1960年には戦後最大の労働争議「三池争議」、1963年には458人が亡くなった炭じん爆発事故が起きています。出炭は1970年度の657万トンが最大で、1997年3月に閉山しました。</p>
 <h2>資料</h2>
 <ul>
 <li><a href="https://online.bunka.go.jp/heritages/detail/202499">文化遺産オンライン:旧万田坑施設</a></li>
@@ -102,6 +105,8 @@ h1,h2{font-family:"Zen Antique","Hiragino Mincho ProN","Noto Serif JP",serif;fon
 <li><a href="https://www.mlit.go.jp/tagengo-db/R6-00510.html">観光庁:三池炭鉱専用鉄道</a>、<a href="https://www.mlit.go.jp/tagengo-db/en/R6-00511.html">三池港</a></li>
 <li><a href="https://tabi-mag.jp/fu0452/">ニッポン旅マガジン:三池港閘門</a></li>
 <li><a href="https://www.city.nagasaki.lg.jp/nagazine/column/201412/">長崎市ナガジン:宮原坑</a></li>
+<li><a href="https://www.mlit.go.jp/tagengo-db/ko/R6-00508.html">観光庁:三川坑</a>、<a href="https://www.mlit.go.jp/tagengo-db/en/R6-00509.html">宮浦石炭記念公園</a></li>
+<li><a href="https://www.fukuoka-bunkazai.jp/frmDetail.aspx?db=1&amp;id=225">福岡県文化財データベース:宮原坑施設</a>、<a href="http://www.omuta-arao.net/history/kinenhi/sogyohi.html">三池炭山創業碑(大浦坑)</a></li>
 <li><a href="https://jcsw.repo.nii.ac.jp/record/469/files/kiyou64_41_56.pdf">大牟田市と三池炭鉱の歩み(論文)</a></li>
 </ul>
 <button id="closeAbout">閉じる</button>

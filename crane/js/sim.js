@@ -1,11 +1,11 @@
 // 運転の物理: 各軸の加減速、荷の振れ(長さの変わる振り子)、着床・衝突、安全装置、お手本運転
 window.Sim = class Sim {
-  constructor(def, world) { this.def = def; this.W = world; this.opt = { anti: true, wind: 0 }; this.P = new THREE.Vector3(); this.prev = new THREE.Vector3(); this.onmsg = () => { }; this.reset(); }
+  constructor(def, world) { this.def = def; this.W = world; this.opt = { anti: true, wind: 0 }; this.P = new THREE.Vector3(); this.onmsg = () => { }; this.reset(); }
   reset() {
     const d = this.def, [x, z, y] = d.start, ax = p => ({ p, v: 0 });
     this.x = ax(x); this.z = ax(z); this.y = ax(y); this.aux = ax(0);
-    Object.assign(this, { thx: 0, thz: 0, wx: 0, wz: 0, rest: null, load: false, slack: 0, hits: 0, hardHits: 0, maxSwing: 0, swing: 0, t: 0, clock: 0, started: false, ended: false, estop: false, prog: 0, lift: null, jOK: 0, jN: 0, cool: 0, kW: 0, warnT: 0, actT: 0, limit: '' });
-    d.reset(this, this.W); this.P.set(x, y, z); this.prev.copy(this.P);
+    Object.assign(this, { thx: 0, thz: 0, wx: 0, wz: 0, rest: null, load: false, slack: 0, hits: 0, hitPt: 0, hitAt: null, blockX: 0, blockZ: 0, hardHits: 0, maxSwing: 0, swing: 0, t: 0, clock: 0, started: false, ended: false, estop: false, prog: 0, lift: null, jOK: 0, jN: 0, cool: 0, kW: 0, warnT: 0, actT: 0, limit: '' });
+    d.reset(this, this.W); this.P.set(x, y, z);
     d.tick(this, .001, this.W);
   }
   say(m, bad) { this.onmsg(m, bad); }
@@ -13,8 +13,45 @@ window.Sim = class Sim {
   done(a, n) { this.prog = a / n; }
   // 荷を取る。荷は動かさず、つり具を荷の中心へ寄せる
   grab(x, z, baseY) {
-    this.load = true; const b = this.def.box(this); this.rest = { top: baseY, x, z }; this.lift = { y: baseY + b.off, t: 0, ok: false };
+    this.load = true; const b = this.def.box(this); this.rest = { top: baseY, fixed: true }; this.lift = { y: baseY + b.off, t: 0, ok: false };
     this.P.x = x; this.P.z = z; this.jN++;
+  }
+  over(s, o, P) { const x = P.x + (s.cx || 0), z = P.z + (s.cz || 0); return x + s.hw > o.x0 && x - s.hw < o.x1 && z + s.hd > o.z0 && z - s.hd < o.z1; }
+  // 直方体どうしの当たり判定。めり込みが一番浅い向きへ押し戻すので、壁に沿って滑り、上面には載り、下からは突き上げで止まる
+  collide(b, obs, L, ang) {
+    const P = this.P, d = this.def, e = .002;
+    for (let k = 0; k < 3; k++) {
+      let any = false;
+      for (const o of obs) for (const s of b.parts) {
+        if (P.y + s.y0 >= o.top - e || P.y + s.y1 <= o.y0 + e || !this.over(s, o, P)) continue;
+        const x = P.x + (s.cx || 0), z = P.z + (s.cz || 0), up = o.top - (P.y + s.y0), dn = P.y + s.y1 - o.y0;
+        const xl = x + s.hw - o.x0, xr = o.x1 - x + s.hw, zl = z + s.hd - o.z0, zr = o.z1 - z + s.hd, px = Math.min(xl, xr), pz = Math.min(zl, zr), side = Math.min(px, pz);
+        if (this.rest && up < .06) continue;
+        if (px < e || pz < e) continue;
+        any = true;
+        if (up <= side && up <= dn) { // 上に載る
+          const v = this.rest ? 0 : -this.y.v; P.y += up; if (this.rest && this.rest.fixed) { this.rest.top += up; continue; }
+          if (v > d.hard && !o.soft) { this.hardHits++; this.say(`着床が速すぎます(${(v * 60).toFixed(0)} m/min)`, 1); this.bump = 1; }
+          this.rest = { top: P.y - b.off, soft: o.soft }; this.slack = Math.max(0, P.y - this.y.p); this.wx = this.wz = 0; this.y.v *= .3;
+        } else if (dn < side) { // 下から突き上げた
+          const v = this.y.v; P.y -= dn; this.y.p = Math.min(this.y.p, P.y); if (v > 0) { this.y.v = 0; this.contact(s, o, v, x, o.y0, z); this.limit = `${o.n}の下に当たっています。巻上を止めました`; }
+        } else if (px <= pz) { // 横行方向
+          const sg = xl < xr ? -1 : 1, v = this.x.v + this.wx * L; P.x += sg * px; if (!this.rest) ang(); if (v * sg < 0) { this.contact(s, o, -v * sg, sg < 0 ? o.x0 : o.x1, P.y + (Math.max(s.y0, o.y0 - P.y) + Math.min(s.y1, o.top - P.y)) / 2, z); this.wx = (-.15 * v - this.x.v) / L; }
+          if ((P.x - this.x.p) * sg > Math.max(.8, L * .07)) this.hold1('x', -sg, o);
+        } else {
+          const sg = zl < zr ? -1 : 1, oz = o.own ? this.z.v : 0, v = this.z.v + this.wz * L - oz; P.z += sg * pz; if (!this.rest) ang(); if (v * sg < 0) { this.contact(s, o, -v * sg, x, P.y + (Math.max(s.y0, o.y0 - P.y) + Math.min(s.y1, o.top - P.y)) / 2, sg < 0 ? o.z0 : o.z1); this.wz = (-.15 * v + oz - this.z.v) / L; }
+          if (!o.own && (P.z - this.z.p) * sg > Math.max(.8, L * .07)) this.hold1('z', -sg, o);
+        }
+      }
+      if (!any) break;
+    }
+  }
+  // 荷が引っかかったままロープが斜めになったら、その向きの運転だけを止める
+  hold1(a, dir, o) { const q = this[a]; this['block' + a.toUpperCase()] = dir; if (q.v * dir > 0) q.v = 0; this.limit = `${o.n}に引っかかっています。${this.def[a].n}を止めました。反対へ戻してください`; }
+  contact(s, o, v, x, y, z) {
+    if (v < (this.def.id === 'gantry' ? .2 : .05)) return; this.hitAt = { x, y, z, t: this.clock, v };
+    if (this.clock < this.cool) return; this.cool = this.clock + 1.5; if (!this.started) return;
+    this.hits++; this.hitPt += v < .3 ? 5 : 10; this.bump = Math.min(1, v); this.say(`${s.n}が${o.n}に${v < .3 ? '触れました' : '衝突しました'}(${v.toFixed(1)} m/s)`, 1);
   }
   axis(a, c, ref, dt, vmax, anti = 0, tau = .45) {
     let v = ref * vmax; const acc = c.a * (this.estop ? 2 : 1);
@@ -31,38 +68,33 @@ window.Sim = class Sim {
     if (this.estop) n = { x: 0, z: 0, y: 0, aux: 0 };
     const m = d.mass(this), tot = m + d.hookMass, L = Math.max(1, d.top - this.y.p), k = this.opt.anti ? 1.5 * Math.sqrt(g / L) : 0, tau = this.opt.anti && !this.rest ? Math.max(.8, 1.1 / Math.sqrt(g / L)) : .45;
     let ry = n.y; if (ry < 0 && this.slack > .35) { ry = 0; if (n.y) this.limit = 'ロープのゆるみを検出。巻下げを止めました'; }
-    const ax = this.axis(this.x, d.x, n.x, dt, d.x.v, this.rest ? 0 : k * this.wx * L, tau), az = this.axis(this.z, d.z, n.z, dt, d.z.v, this.rest ? 0 : k * this.wz * L, tau);
+    const nx = n.x * this.blockX > 0 ? 0 : n.x, nz = n.z * this.blockZ > 0 ? 0 : n.z;
+    const ax = this.axis(this.x, d.x, nx, dt, d.x.v, this.rest ? 0 : k * this.wx * L, tau), az = this.axis(this.z, d.z, nz, dt, d.z.v, this.rest ? 0 : k * this.wz * L, tau);
     const vm = m > 0 && !this.rest ? d.y.v : d.y.v0, ay = this.axis(this.y, d.y, ry, dt, this.rest && ry > 0 ? d.y.v * .6 : vm);
     if (d.aux) { let r = n.aux; if (d.auxLimit) r = d.auxLimit(this, r); this.axis(this.aux, d.aux, r, dt, d.aux.v); }
     // 電動機の出力 = 荷重×速度/効率(巻上)、荷重×速度×効率(巻下=回生)
     const F = (this.rest ? d.hookMass * .3 : tot) * (g + ay), pw = F * this.y.v; this.kW = pw > 0 ? pw / d.eta : pw * d.eta;
 
-    const b = d.box(this), obs = d.obs(this, this.W), P = this.P, pr = this.prev; pr.copy(P);
-    const over = (o, x, z) => x + b.hw > o.x0 && x - b.hw < o.x1 && z + b.hd > o.z0 && z - b.hd < o.z1;
+    const b = d.box(this), obs = d.obs(this, this.W), P = this.P; obs.push({ x0: -300, x1: d.wind ? 3.5 : 300, z0: -300, z1: 300, y0: -30, top: 0, n: '床' });
+    this.shapes = b.parts; this.solids = obs; this.blockX = this.blockZ = 0;
+    const ang = () => { this.thx = Math.asin(Math.max(-.8, Math.min(.8, (P.x - this.x.p) / L))); this.thz = Math.asin(Math.max(-.8, Math.min(.8, (P.z - this.z.p) / L))); };
     if (this.rest) {
-      const r = this.rest, y = r.top + b.off;
-      if (r.ref) { const o = obs.find(q => q.soft); if (o) r.top = o.top; }
-      this.slack = y - this.y.p;
-      if (this.slack < -.01) { this.rest = null; this.slack = 0; this.thx = Math.asin(Math.max(-.9, Math.min(.9, (P.x - this.x.p) / L))); this.thz = Math.asin(Math.max(-.9, Math.min(.9, (P.z - this.z.p) / L))); this.wx = this.wz = 0; }
-      else { const lim = 1.2; P.x = Math.max(this.x.p - lim, Math.min(this.x.p + lim, P.x)); P.z = Math.max(this.z.p - lim, Math.min(this.z.p + lim, P.z)); P.y = y; this.thx = this.thz = 0; }
+      const r = this.rest; if (r.soft) { const o = obs.find(q => q.soft); if (o) r.top = o.top; }
+      const y = r.top + b.off; this.slack = y - this.y.p;
+      // 支えていた物が動いて無くなったら、ふたたび宙づりに戻す
+      const held = r.fixed || obs.some(o => b.parts.some(s => Math.abs(y + s.y0 - o.top) < .05 && this.over(s, o, P)));
+      if (this.slack < -.01 || !held) { this.rest = null; this.slack = 0; ang(); this.wx = this.wz = 0; }
+      else { // ロープが斜めに張ったら、ゆっくり引きずる
+        const drag = (p, t, v) => { const q = p - t, m = Math.abs(q) - 1.2; return m > 0 ? p - Math.sign(q) * Math.min(m, (Math.abs(v) + .8) * dt) : p; };
+        P.x = drag(P.x, this.x.p, this.x.v); P.z = drag(P.z, this.z.p, this.z.v); P.y = y; this.thx = this.thz = 0; }
     }
     if (!this.rest) {
       const w = this.opt.wind && d.wind ? this.opt.wind * (1 + .25 * Math.sin(this.clock * .7) + .15 * Math.sin(this.clock * 1.9)) : 0, aw = .5 * 1.2 * d.area * w * w / (tot * 1000) || 0;
       const sw = (th, om, a, f) => -(g / L) * Math.sin(th) - (a * Math.cos(th) - f) / L - (2 * -this.y.v / L + .07) * om;
-      const t0 = this.thx, t1 = this.thz;
       this.wx += sw(this.thx, this.wx, ax, aw * .8) * dt; this.wz += sw(this.thz, this.wz, az, aw * .6) * dt; this.thx += this.wx * dt; this.thz += this.wz * dt;
       P.set(this.x.p + L * Math.sin(this.thx), d.top - L * Math.cos(this.thx) * Math.cos(this.thz), this.z.p + L * Math.sin(this.thz));
-      let top = -9, hit = null, land = null;
-      const bot = P.y - b.off, pb = pr.y - b.off; obs.push({ x0: -300, x1: 5, z0: -300, z1: 300, top: 0 });
-      for (const o of obs) if (bot < o.top && over(o, P.x, P.z)) { if (over(o, pr.x, pr.z) && pb >= o.top - .3) { if (o.top > top) { top = o.top; land = o; } } else hit = o; }
-      if (hit) {
-        const sp = Math.hypot(this.wx * L + this.x.v, this.wz * L + this.z.v); if (this.clock > this.cool) { this.cool = this.clock + 1.5; if (sp > .08) { this.hits++; this.say('つり荷(つり具)が接触しました', 1); this.bump = 1; } }
-        P.copy(pr); this.thx = Math.asin(Math.max(-.8, Math.min(.8, (P.x - this.x.p) / L))); this.thz = Math.asin(Math.max(-.8, Math.min(.8, (P.z - this.z.p) / L))); this.wx *= -.2; this.wz *= -.2; this.x.v *= .9; this.z.v *= .9; if (this.y.v < 0) { this.y.p -= this.y.v * dt; this.y.v = 0; }
-      } else if (land) {
-        if (-this.y.v > d.hard) { this.hardHits++; this.say(`着床が速すぎます(${(-this.y.v * 60).toFixed(0)} m/min)`, 1); this.bump = 1; }
-        this.rest = { top, ref: land.soft, soft: land.soft }; P.y = top + b.off; this.slack = Math.max(0, P.y - this.y.p); this.wx = this.wz = 0; this.y.v *= .3;
-      }
     }
+    this.collide(b, obs, L, ang);
     this.swing = this.rest ? 0 : Math.hypot(P.x - this.x.p, P.z - this.z.p); if (this.started && !this.ended) this.maxSwing = Math.max(this.maxSwing, this.swing);
     // 地切り確認: 荷が浮いてから0.6 m以内で1秒止まったか
     if (d.jikiri && this.load && this.lift && !this.lift.ok && !this.rest) { const h = this.y.p - this.lift.y; if (h < .6) { this.lift.t = Math.abs(this.y.v) < .02 ? this.lift.t + dt : 0; if (this.lift.t > .8) { this.lift.ok = true; this.jOK++; this.say('地切り確認 よし。荷の安定を確かめました'); } } else { this.lift.ok = true; this.say('地切りで止まらずに巻き上げました', 1); } }
@@ -70,7 +102,7 @@ window.Sim = class Sim {
     if (!this.ended && !d.goal(this)) { this.ended = true; this.prog = 1; this.onend && this.onend(); }
   }
   score() {
-    const d = this.def, pen = [['荷の接触', this.hits * 10], ['強い着床', this.hardHits * 8], ['最大の振れ', Math.max(0, Math.round((this.maxSwing - (d.wind ? 2.6 : .75)) * 12))], ['こぼれ', Math.round(d.penalty ? d.penalty(this) : 0)], ['地切りの停止なし', d.jikiri ? (this.jN - this.jOK) * 5 : 0]].filter(p => p[1] > 0);
+    const d = this.def, pen = [['接触・衝突 ' + this.hits + '回', this.hitPt], ['強い着床', this.hardHits * 8], ['最大の振れ', Math.max(0, Math.round((this.maxSwing - (d.wind ? 2.6 : .75)) * 12))], ['こぼれ', Math.round(d.penalty ? d.penalty(this) : 0)], ['地切りの停止なし', d.jikiri ? (this.jN - this.jOK) * 5 : 0]].filter(p => p[1] > 0);
     return { pen, pt: Math.max(0, 100 - pen.reduce((a, p) => a + p[1], 0)) };
   }
   // お手本運転。つり上げ→水平移動→停止→巻下げ→操作、の順に進む

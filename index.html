@@ -53,8 +53,8 @@ footer{border-top:1px solid var(--line);padding-block:24px 48px;font-size:14px;c
 const S='https://shimoiruca.github.io/';
 const works=[
 {img:'densha',url:'densha/',name:'峠から港へ 電気機関車',tag:['play'],text:'電気機関車を運転して終着駅へ。山岳、渓谷、大都会など7つのルートを走ります。'},
-{img:'crane',url:'crane/',name:'クレーン運転シミュレータ',tag:['play','machine'],text:'4種類のクレーンを運転し、荷の揺れを抑えて運びます。部品の分解図もあります。'},
-{img:'pyramid',url:'pyramid/',name:'苔のピラミッド散策',tag:['play'],text:'密林に眠る石のピラミッドと、地下の炭坑を自由に歩きます。'},
+{img:'crane',url:'crane/',name:'クレーン運転シミュレータ',tag:['play','machine'],text:'4種類のクレーンを運転し、荷の揺れを抑えて運びます。部品の分解図と解説もあります。'},
+{img:'pyramid',url:'pyramid/',name:'苔のピラミッド散策',tag:['play'],text:'密林に眠る石のピラミッドを歩き、地下の炭坑で宝箱を探します。'},
 {img:'tacoma',url:'Tacoma-narrows/',name:'タコマナロウズ橋シミュレータ',tag:['play','machine'],text:'1940年に風で落ちた吊り橋。風速や桁の形を変えて、崩壊までを再現します。'},
 {img:'miike',url:'miike/',name:'三池炭鉱 3Dシミュレーター',tag:['play'],text:'昭和10年代ごろの炭鉱町を歩く想像復元。地下264mの坑内へも降りられます。'},
 {img:'generator',url:'synchronous-generator/',name:'同期発電機（水力発電）の学習室',tag:['elec','machine'],text:'水車発電機の断面モデル、励磁と調速機のシミュレータ、電験の問題で学びます。'},
@@ -64,7 +64,7 @@ const works=[
 ];
 const kinds={all:'すべて',play:'遊ぶ・眺める',elec:'電気',machine:'機械と構造'},$=i=>document.getElementById(i);
 $('tabs').innerHTML=Object.entries(kinds).map(([k,n])=>`<button type="button" data-k="${k}" aria-pressed="${k==='all'}">${n}</button>`).join('');
-$('list').innerHTML=works.map((w,i)=>`<article><a href="${S+w.url}"><img src="img/${w.img}.jpg" width="800" height="500" alt=""${i>2?' loading="lazy"':''}><h2>${w.name}</h2><p>${w.text}</p></a><button type="button" data-u="${S+w.url}" aria-label="${w.name}のリンクをコピー">リンクをコピー</button></article>`).join('');
+$('list').innerHTML=works.map((w,i)=>`<article><a href="${S+w.url}" target="_blank" rel="noopener"><img src="img/${w.img}.jpg" width="800" height="500" alt=""${i>2?' loading="lazy"':''}><h2>${w.name}</h2><p>${w.text}</p></a><button type="button" data-u="${S+w.url}" aria-label="${w.name}のリンクをコピー">リンクをコピー</button></article>`).join('');
 $('tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
  for(const x of $('tabs').children)x.setAttribute('aria-pressed',x===b);
  works.forEach((w,i)=>$('list').children[i].hidden=b.dataset.k!=='all'&&!w.tag.includes(b.dataset.k))});

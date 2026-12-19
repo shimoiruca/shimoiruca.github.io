@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <title>クレーン運転シミュレータ</title>
-<meta name="description" content="天井クレーン、レードルクレーン、ガントリークレーン、アンローダを3Dで運転するシミュレータ。部品の分解図と点検の解説付き。">
+<meta name="description" content="天井クレーン、レードルクレーン、ガントリークレーン、アンローダを3Dで運転するシミュレータ。部品の分解図と、安全や資格の解説付き。">
 <link rel="canonical" href="https://shimoiruca.github.io/crane/">
-<meta name="claude:search" content="天井クレーン、レードルクレーン、ガントリークレーン、アンローダを3Dで運転するシミュレータ。レバーやキーで走行・横行・巻上を操作し、荷の振れを抑えて作業を完了する。電動機、減速機、ブレーキ、ドラムなどの部品を分解図で見て、しくみと点検箇所を学べる。黄色い機械塗装の見た目の、クレーンゲーム兼学習サイト。">
+<meta name="claude:search" content="天井クレーン、レードルクレーン、ガントリークレーン、アンローダを3Dで運転するシミュレータ。レバーやキーで走行・横行・巻上を操作し、荷の振れを抑えて作業を完了する。電動機、減速機、ブレーキ、ドラムなどの部品を分解図で見て、しくみと点検箇所を学べる。用途、作業の流れ、電気と制御、安全、資格をまとめた解説もある。黄色い機械塗装の見た目の、クレーンゲーム兼学習サイト。">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=M+PLUS+1p:wght@400;500;700;800&display=swap">
 <link rel="stylesheet" href="css/style.css">
@@ -14,8 +14,9 @@
 <header>
   <a class="brand" href="#home">クレーン運転シミュレータ</a>
   <nav aria-label="表示の切り替え">
-    <a id="navDrive" href="#drive-overhead">運転する</a>
-    <a id="navParts" href="#parts-oh-all">部品を見る</a>
+    <a id="navDrive" href="#drive-overhead">運転<span>する</span></a>
+    <a id="navParts" href="#parts-oh-all">部品<span>を見る</span></a>
+    <a id="navGuide" href="#guide-overhead">解説<span>を読む</span></a>
   </nav>
 </header>
 
@@ -29,7 +30,7 @@
       <h1>クレーン運転<wbr>シミュレータ</h1>
       <p>荷を揺らさず、ねらった所へ。4種類のクレーンを運転し、動かしている機械の中まで見られます。</p>
       <div id="pick" role="radiogroup" aria-label="クレーンを選ぶ"></div>
-      <div class="go"><a id="goDrive" class="btn main" href="#drive-overhead">運転する</a><a id="goParts" class="btn" href="#parts-oh-all">部品を見る</a></div>
+      <div class="go"><a id="goDrive" class="btn main" href="#drive-overhead">運転する</a><a id="goParts" class="btn" href="#parts-oh-all">部品を見る</a><a id="goGuide" class="btn" href="#guide-overhead">解説を読む</a></div>
       <small>うしろの画面は、お手本運転の様子です。</small>
     </section>
 
@@ -57,6 +58,7 @@
         <button id="bWind" type="button">風: なし</button>
         <button id="bSpd" type="button">速さ ×1</button>
         <button id="bAuto" type="button" aria-pressed="false">お手本</button>
+        <button id="bBox" type="button" aria-pressed="false">当たり枠</button>
         <button id="bSnd" type="button" aria-pressed="false">音</button>
         <button id="bRe" type="button">やり直す</button>
         <button id="bHelp" type="button">操作方法</button>
@@ -76,6 +78,8 @@
       <button id="bName" type="button" aria-pressed="true">名前</button>
     </div>
   </div>
+
+  <article id="guide"><div id="gTabs" class="seg" aria-label="クレーンの種類"></div><div id="gBody"></div></article>
 
   <aside id="parts" aria-label="部品の解説">
     <div id="pCr" class="seg" role="tablist" aria-label="クレーンの種類"></div>
@@ -98,6 +102,7 @@
 <script src="js/cranes.js"></script>
 <script src="js/sim.js"></script>
 <script src="js/parts.js"></script>
+<script src="js/guide.js"></script>
 <script src="js/app.js"></script>
 </body>
 </html>

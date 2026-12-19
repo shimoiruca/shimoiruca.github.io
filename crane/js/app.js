@@ -16,7 +16,7 @@
   // ---------------------------------------------------------------- 運転場の用意
   function load(id) {
     cur = id; const d = byId[id]; if (!worlds[id]) { worlds[id] = d.world(); worlds[id].scene.environment = env; worlds[id].scene.traverse(o => { if (o.isMesh && o.material.isMeshStandardMaterial) o.material.envMapIntensity = .55; }); }
-    W = worlds[id]; S = new Sim(d, W); S.onmsg = (m, b) => { if (view === 'drive') toast(m, b); }; S.onend = () => view === 'home' ? setTimeout(() => view === 'home' && S.reset(), 2500) : setTimeout(result, 900);
+    W = worlds[id]; S = new Sim(d, W); S.onmsg = (m, b) => { if (view === 'drive') toast(m, b); }; S.onend = () => view !== 'drive' ? setTimeout(() => view !== 'drive' && S.reset(), 2500) : setTimeout(result, 900);
     S.opt.wind = d.wind ? windSel : 0; S.opt.anti = antiSel; Object.assign(orb, d.cam); tgt.copy(S.P); acc = 0; drawHud(true);
   }
   let windSel = 0, antiSel = true, acc = 0, hudT = 0;
@@ -68,7 +68,7 @@
 
   const wp = new T.Vector3(), lk = new T.Vector3();
   function camera(dt) {
-    const d = byId[cur], w = $('gl').clientWidth, h = $('gl').clientHeight, home = view === 'home', k = 1 - Math.exp(-dt * 4);
+    const d = byId[cur], w = $('gl').clientWidth, h = $('gl').clientHeight, home = view === 'home' || view === 'guide', k = 1 - Math.exp(-dt * 4);
     const mode = home ? 0 : camMode; cam.up.set(0, 1, 0); const outdoor = d.wind;
     if (mode === 1) { wp.set(...d.cab(S)); lk.set(S.P.x, S.P.y - .5, S.P.z); tgt.lerp(lk, k); cam.position.copy(wp); if (Math.abs(wp.x - tgt.x) + Math.abs(wp.z - tgt.z) < .4) tgt.z -= .4; cam.lookAt(tgt); cam.fov = 62; }
     else if (mode === 2) { lk.copy(S.P); tgt.lerp(lk, k); cam.up.set(0, 0, -1); cam.position.set(tgt.x, Math.min(d.top - 1.2, tgt.y + (outdoor ? 26 : 10)), tgt.z + .01); cam.lookAt(tgt.x, 0, tgt.z); cam.fov = outdoor ? 48 : 68; }
@@ -79,7 +79,7 @@
       cam.lookAt(tgt); cam.fov = 42;
     }
     if (shake > 0 && !still) { cam.position.y += Math.sin(S.clock * 60) * shake * .12; shake -= dt * 2; }
-    cam.aspect = w / h; const wide = w > 760; if (home) cam.setViewOffset(w, h, wide ? -Math.min(220, w * .25) : 0, 0, w, h); else cam.setViewOffset(w, h, 0, h > 560 ? 60 : 40, w, h); cam.updateProjectionMatrix();
+    cam.aspect = w / h; const wide = w > 760; if (view === 'guide') cam.clearViewOffset(); else if (home) cam.setViewOffset(w, h, wide ? -Math.min(220, w * .25) : 0, 0, w, h); else cam.setViewOffset(w, h, 0, h > 560 ? 60 : 40, w, h); cam.updateProjectionMatrix();
   }
 
   // ---------------------------------------------------------------- 計器
@@ -123,7 +123,7 @@
     set = PARTS.find(s => s.id === id) || PARTS[0]; if (!built[set.id]) {
       const a = set.build(), g = a.root || new T.Group(); if (!a.root) a.forEach(p => g.add(p.mesh)); ps = a; const bx = [0, 1].map(e => { apply(e); g.updateMatrixWorld(true); const b = new T.Box3().setFromObject(g); return { b, c: b.getCenter(new T.Vector3()), r: b.getSize(new T.Vector3()).length() / 2 }; });
       apply(0); g.updateMatrixWorld(true); const own = new Map(a.map(p => [p.mesh, p]));
-      a.forEach(p => { p.ms = []; const b = new T.Box3(); p.mesh.traverse(o => { if (!o.isMesh) return; let q = o; while (q && !own.has(q)) q = q.parent; if (own.get(q) !== p) return; o.userData.p = p; p.ms.push([o, o.material]); b.expandByObject(o); }); p.c = b.getCenter(new T.Vector3()); p.c.y = b.max.y; p.mesh.worldToLocal(p.c); });
+      a.forEach(p => { p.ms = []; const b = new T.Box3(); p.mesh.traverse(o => { if (!o.isMesh) return; let q = o; while (q && !own.has(q)) q = q.parent; if (own.get(q) !== p) return; o.userData.p = p; p.ms.push([o, o.material]); b.expandByObject(o); }); p.c = b.getCenter(new T.Vector3()); p.c.y = b.max.y; p.mesh.parent.worldToLocal(p.c).sub(p.mesh.position); /* 名前の位置は部品の回転と切り離す */ });
       built[set.id] = { a, g, bx };
     }
     const b = built[set.id]; ps = b.a; holder.clear(); holder.add(b.g); exNow = 0; po.k = 1; Object.assign(po, { yaw: .7, pitch: .32 }); const r = b.bx[1].r * 1.3, s = pl.shadow.camera; s.left = s.bottom = -r; s.right = s.top = r; s.near = .1; s.far = r * 6; s.updateProjectionMatrix(); pl.shadow.normalBias = r * .0015;
@@ -150,7 +150,7 @@
     d *= .93 * po.k;
     cam.up.set(0, 1, 0); cam.fov = 35; cam.aspect = asp; cam.position.set(c.x + Math.sin(po.yaw) * Math.cos(po.pitch) * d, c.y + Math.sin(po.pitch) * d, c.z + Math.cos(po.yaw) * Math.cos(po.pitch) * d); cam.lookAt(c); cam.setViewOffset(w, h, 0, 12, w, h); cam.updateProjectionMatrix(); cam.updateMatrixWorld();
     pl.position.copy(c).add(lk.set(-.7, 1.5, 1).multiplyScalar(r * 1.6)); pl.target.position.copy(c); holder.updateMatrixWorld(true);
-    const at = [], small = w < 520; document.querySelectorAll('#labels button').forEach((el, i) => { const on = i === sel; el.hidden = !(on || (names && !small && exNow > .3)); if (el.hidden) return; lk.copy(ps[i].c); ps[i].mesh.localToWorld(lk).project(cam); at.push({ el, w: el.offsetWidth || 80, x: (lk.x + 1) / 2 * w, y: (1 - lk.y) / 2 * h, on }); });
+    const at = [], small = w < 520; document.querySelectorAll('#labels button').forEach((el, i) => { const on = i === sel; el.hidden = !(on || (names && !small && exNow > .3)); if (el.hidden) return; const M0 = ps[i].mesh; lk.copy(ps[i].c).add(M0.position); M0.parent.localToWorld(lk).project(cam); at.push({ el, w: el.offsetWidth || 80, x: (lk.x + 1) / 2 * w, y: (1 - lk.y) / 2 * h, on }); });
     at.sort((a, b) => a.y - b.y); const ok = []; for (const a of at) { a.x = clamp(a.x - a.w / 2, 4, w - a.w - 4); a.y -= 30; for (let n = 0; n < 12; n++) { const q = ok.find(o => Math.abs(o.y - a.y) < 30 && a.x < o.x + o.w + 4 && o.x < a.x + a.w + 4); if (!q) break; a.y = q.y + 31; } a.y = clamp(a.y, 2, h - 96); ok.push(a); a.el.style.transform = `translate(${a.x.toFixed(0)}px,${a.y.toFixed(0)}px)`; }
     PV.background = PV.background || new T.Color(); PV.background.set(dark() ? '#2f3230' : '#e9e6dc');
   }
@@ -169,12 +169,19 @@
   // ---------------------------------------------------------------- 画面の切り替え
   $('pick').innerHTML = L.map(d => `<button type="button" role="radio" data-id="${d.id}"><b>${d.name}</b><em>${d.plateText}</em><span>${d.tag}</span></button>`).join('');
   $('pick').onclick = e => { const b = e.target.closest('button'); if (!b) return; load(b.dataset.id); S.auto = auto = true; links(); };
-  function links() { for (const b of $('pick').children) b.setAttribute('aria-checked', b.dataset.id === cur); const p = 'parts-' + PARTS.find(s => s.crane === cur).id; $('goDrive').href = $('navDrive').href = '#drive-' + cur; $('goParts').href = $('navParts').href = '#' + p; }
+  function links() { for (const b of $('pick').children) b.setAttribute('aria-checked', b.dataset.id === cur); const p = 'parts-' + PARTS.find(s => s.crane === cur).id; $('goDrive').href = $('navDrive').href = '#drive-' + cur; $('goParts').href = $('navParts').href = '#' + p; $('goGuide').href = $('navGuide').href = '#guide-' + cur; }
+  // 解説: 上の3Dはお手本運転、下に記事
+  const MAIN = document.querySelector('main'); let penL = 10, penT = 0;
+  function openGuide() {
+    const d = byId[cur]; $('gTabs').innerHTML = L.map(x => `<a href="#guide-${x.id}"${x === d ? ' aria-current="page"' : ''}>${x.name}</a>`).join(''); $('gBody').innerHTML = GUIDE.html(d, L[(L.indexOf(d) + 1) % 4], PARTS.find(p => p.crane === cur).id); MAIN.scrollTop = 0; const on = $('gTabs').querySelector('[aria-current]'); $('gTabs').scrollLeft = on.offsetLeft - ($('gTabs').clientWidth - on.offsetWidth) / 2;
+    const set = () => { penL = +$('penR').value; $('penV').textContent = penL + ' m'; $('penT').textContent = (2 * Math.PI * Math.sqrt(penL / 9.81)).toFixed(1) + ' 秒'; const y = 30 + penL * 3; $('penL').setAttribute('d', `M0 0V${y}`); $('penB').setAttribute('transform', `translate(0 ${y})`); }; $('penR').oninput = set; set();
+  }
+  $('gBody').onclick = e => { const b = e.target.closest('[data-to]'); if (b) $(b.dataset.to).scrollIntoView({ behavior: still ? 'auto' : 'smooth' }); };
   function route() {
-    const h = location.hash.slice(1), m = h.match(/^(drive|parts)-(.+)$/); const v = m && (m[1] === 'parts' ? PARTS.some(p => p.id === m[2]) : byId[m[2]]) ? m[1] : 'home'; view = v; document.body.dataset.view = v; if (dlg.open) dlg.close();
-    $('navDrive').toggleAttribute('aria-current', v === 'drive'); $('navParts').toggleAttribute('aria-current', v === 'parts');
+    const h = location.hash.slice(1), m = h.match(/^(drive|parts|guide)-(.+)$/); const v = m && (m[1] === 'parts' ? PARTS.some(p => p.id === m[2]) : byId[m[2]]) ? m[1] : 'home'; view = v; document.body.dataset.view = v; if (dlg.open) dlg.close();
+    $('navDrive').toggleAttribute('aria-current', v === 'drive'); $('navParts').toggleAttribute('aria-current', v === 'parts'); $('navGuide').toggleAttribute('aria-current', v === 'guide');
     if (v === 'drive') { auto = false; speed = 1; $('bSpd').textContent = '速さ ×1'; $('bAuto').setAttribute('aria-pressed', 'false'); load(m[2]); camMode = 0; $('bCam').textContent = '視点: 追従'; $('bStop').classList.remove('on'); $('bStop').textContent = '非常停止'; toast(byId[cur].mission); lastMsg = performance.now() + 2500; }
-    else if (v === 'parts') { openSet(m[2]); if (set.crane !== 'common') cur = set.crane; } else { auto = true; load(cur); S.auto = true; }
+    else if (v === 'parts') { openSet(m[2]); if (set.crane !== 'common') cur = set.crane; } else if (v === 'guide') { auto = true; load(m[2]); S.auto = true; openGuide(); } else { auto = true; load(cur); S.auto = true; }
     links(); $('loading').hidden = true;
   }
   addEventListener('hashchange', route);
@@ -184,14 +191,27 @@
   function sim(dt) {
     const n = auto ? pn : { x: NOTCH[Math.abs(lev.x)] * Math.sign(lev.x), z: -NOTCH[Math.abs(lev.z)] * Math.sign(lev.z), y: NOTCH[Math.abs(lev.y)] * Math.sign(lev.y), aux: NOTCH[Math.abs(lev.aux)] * Math.sign(lev.aux) };
     acc += dt; let k = 0; while (acc >= 1 / 120 && k < 60) { if (auto && k % 4 === 0) pn = S.pilot(); S.step(1 / 120, auto ? pn : n); acc -= 1 / 120; k++; } if (k === 60) acc = 0;
-    if (S.bump) { shake = 1; S.bump = 0; }
+    if (S.bump) { shake = Math.max(.3, S.bump); S.bump = 0; }
+  }
+  // 当たった所の印と、判定に使っている枠
+  const mkH = new T.Mesh(new T.SphereGeometry(1, 16, 12), new T.MeshBasicMaterial({ color: '#ff2a1a', transparent: true, depthTest: false })); mkH.renderOrder = 9;
+  const NB = 260, fg = new T.BufferGeometry(); fg.setAttribute('position', new T.BufferAttribute(new Float32Array(NB * 72), 3)); fg.setAttribute('color', new T.BufferAttribute(new Float32Array(NB * 72), 3)); const fr = new T.LineSegments(fg, new T.LineBasicMaterial({ vertexColors: true, depthTest: false, transparent: true, opacity: .9 })); fr.frustumCulled = false; fr.renderOrder = 8; let frames = false;
+  $('bBox').onclick = e => { frames = !frames; e.currentTarget.setAttribute('aria-pressed', frames); if (frames) toast('判定の枠: 青がつり具と荷、赤が当たる物です'); e.currentTarget.blur(); };
+  const ED = [0, 1, 1, 3, 3, 2, 2, 0, 4, 5, 5, 7, 7, 6, 6, 4, 0, 4, 1, 5, 2, 6, 3, 7];
+  function hitView() {
+    const h = S.hitAt, on = view === 'drive' && h && S.clock - h.t < .9; if (mkH.parent !== W.scene) W.scene.add(mkH, fr); mkH.visible = !!on; if (on) { const a = (S.clock - h.t) / .9; mkH.position.set(h.x, h.y, h.z); mkH.scale.setScalar(cam.position.distanceTo(mkH.position) * (.012 + .02 * a)); mkH.material.opacity = 1 - a; }
+    fr.visible = frames && view === 'drive' && !!S.shapes; if (!fr.visible) return; const p = fg.attributes.position.array, c = fg.attributes.color.array, P = S.P, R0 = byId[cur].wind ? 34 : 60; let n = 0;
+    const put1 = (x0, x1, y0, y1, z0, z1, col) => { if (n >= NB) return; for (let i = 0; i < 24; i++) { const k = ED[i], o = (n * 24 + i) * 3; p[o] = k & 1 ? x1 : x0; p[o + 1] = k & 2 ? y1 : y0; p[o + 2] = k & 4 ? z1 : z0; c.set(col, o); } n++; };
+    for (const s of S.shapes) { const x = P.x + (s.cx || 0), z = P.z + (s.cz || 0); put1(x - s.hw, x + s.hw, P.y + s.y0, P.y + s.y1, z - s.hd, z + s.hd, [0, .45, 1]); }
+    for (const o of S.solids) if (o.n !== '床' && o.x0 < P.x + R0 && o.x1 > P.x - R0 && o.z0 < P.z + R0 && o.z1 > P.z - R0) put1(o.x0, o.x1, Math.max(o.y0, -7), o.top, Math.max(o.z0, P.z - 40), Math.min(o.z1, P.z + 40), [1, .12, .05]);
+    fg.setDrawRange(0, n * 24); fg.attributes.position.needsUpdate = fg.attributes.color.needsUpdate = true;
   }
   function frame(now, render = true) {
-    const dt = Math.min(.05, (now - last) / 1000 || .016); last = now; const st = $('gl'), w = st.clientWidth, h = st.clientHeight, pr = Math.min(devicePixelRatio || 1, 2);
+    const dt = Math.min(.05, (now - last) / 1000 || .016); last = now; if (view === 'guide') { penT += dt; $('penG').setAttribute('transform', `translate(110 20) rotate(${still ? 14 : (14 * Math.cos(penT * Math.sqrt(9.81 / penL))).toFixed(2)})`); if (MAIN.scrollTop > $('stage').offsetHeight) return; } const st = $('gl'), w = st.clientWidth, h = st.clientHeight, pr = Math.min(devicePixelRatio || 1, 2);
     if (R.domElement.width !== Math.floor(w * pr) || R.domElement.height !== Math.floor(h * pr)) { R.setPixelRatio(pr); R.setSize(w, h, false); }
     R.toneMappingExposure = view === 'parts' ? .92 : 1.2; if (view === 'parts') { drawParts(dt); if (render) R.render(PV, cam); return; }
-    keys(); if (!dlg.open) sim(dt * (view === 'home' ? 1.5 : speed)); W.draw(S, dt); const g = byId[cur].goal(S); W.mk.visible = !!g && view === 'drive'; if (g) { W.mk.position.set(g.x, g.floor + .06, g.z); }
-    camera(dt); if (view === 'drive') { knobs(pn); if (now - hudT > 80) { hudT = now; drawHud(); } }
+    keys(); if (!dlg.open) sim(dt * (view === 'home' || view === 'guide' ? 1.5 : speed)); W.draw(S, dt); const g = byId[cur].goal(S); W.mk.visible = !!g && view === 'drive'; if (g) { W.mk.position.set(g.x, g.floor + .06, g.z); }
+    camera(dt); hitView(); if (view === 'drive') { knobs(pn); if (now - hudT > 80) { hudT = now; drawHud(); } }
     if (sound) { const v = Math.abs(S.x.v / byId[cur].x.v) + Math.abs(S.z.v / byId[cur].z.v), y = Math.abs(S.y.v / byId[cur].y.v), t = sound.c.currentTime; sound.g.gain.setTargetAtTime(view === 'drive' ? Math.min(.07, (v + y) * .05) : 0, t, .1); sound.o.frequency.setTargetAtTime(45 + y * 90, t, .1); sound.p.frequency.setTargetAtTime(60 + v * 110, t, .1); }
     if (render) R.render(W.scene, cam);
   }

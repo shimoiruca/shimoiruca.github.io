@@ -73,12 +73,20 @@ function sign(text,w,h,x,y,z,ry,bg,fg,vert){
 const lamps=[];const lamp=(x,y,z,c=0xffb866,p=1)=>lamps.push({p:V(x,y,z),c:new THREE.Color(c),k:p}); // 夜に灯る明かり
 function lampPost(x,z){cyl(.08,.1,5.4,x,0,z,M.plank,0x6b5847,6);bx(1,.07,.07,x+.4,5.2,z,M.steel,0x333333);cyl(.34,.06,.22,x+.8,5,z,M.steel,0xdddddd,10);bx(.16,.16,.16,x+.8,4.86,z,M.glow,0xfff2d8);lamp(x+.8,4.7,z)}
 
+/* ---------- ほかの坑口の位置 ---------- */
+// 斜坑は z=SZ で地表を離れ、北(-z)へ約15度で下る。SP だけ掘割を進んだ所に坑門がある
+const SZ=-158,SP=17.5,SG=.27,SEND=460,MIYA=[[-112,-160],[-50,-160]];
+const SLOPES=[{id:'mikawa2',x:-545,w:6.06,h:4.35,len:530},{id:'mikawa1',x:-578,w:6.06,h:4.35,len:70},{id:'miyaura',x:-318,w:6,h:4.3,len:70},{id:'oura',x:165,w:3.6,h:3,len:60}];
+const soft=s=>{const a=5;return s<-a?0:s>a?s:(s+a)*(s+a)/(4*a)};
+const slopeY=s=>-SG*soft(s)+SG*soft(s-SEND);        // 坑口からの水平距離 → 高さ
+
 /* ---------- 地面 ---------- */
 const X0=-640,X1=260,Z0=-200,Z1=240;
 const streetX=k=>-99-30*k, rowX=k=>-84-30*k;
 const ground=(()=>{
   const S=new THREE.Shape([[X0,Z0],[X1,Z0],[X1,Z1],[X0,Z1],[X0,10],[-600,10],[-600,60],[-400,60],[-400,-60],[-600,-60],[-600,-10],[X0,-10]].map(p=>new THREE.Vector2(p[0],-p[1])));
-  for(const x of[0,100]){const h=new THREE.Path();h.absarc(x,0,3,0,PI*2);S.holes.push(h)}
+  for(const[x,z]of[[0,0],[100,0],...MIYA]){const h=new THREE.Path();h.absarc(x,-z,3,0,PI*2);S.holes.push(h)}
+  for(const q of SLOPES){const h=new THREE.Path(),a=q.x-q.w/2,b=q.x+q.w/2;h.moveTo(a,-SZ);h.lineTo(b,-SZ);h.lineTo(b,-SZ+SP);h.lineTo(a,-SZ+SP);h.closePath();S.holes.push(h)}
   const q=new THREE.ShapeGeometry(S,20);q.rotateX(-PI/2);const p=q.attributes.position,u=q.attributes.uv;
   for(let i=0;i<p.count;i++)u.setXY(i,(p.getX(i)-X0)/(X1-X0),1-(p.getZ(i)-Z0)/(Z1-Z0));
   const k=3,map=tex((X1-X0)*k,(Z1-Z0)*k,(c,w,h)=>{
@@ -91,6 +99,8 @@ const ground=(()=>{
     R(-640,-110,-385,100,'#77726a');blot(500,-640,-110,-385,100,['#5a5651','#8b857b','#474543'],2,9,.35);
     R(-400,25,-45,35,'#b8a78a');for(let i=0;i<9;i++)R(streetX(i)-3,-45,streetX(i)+3,185,'#b3a286');R(streetX(3)-3,-198,streetX(3)+3,-40,'#b3a286');
     for(const z of[26.8,28.4,31.6,33.2])R(-400,z,-45,z+.35,'rgba(90,75,55,.4)');
+    for(const[a,b]of[[-636,-478],[-385,-212],[-152,14],[112,250]]){R(a,-197,b,-112,'#7d7368');blot(1100,a+3,-194,b-3,-115,['#5c554e','#948a7c','#6a6259','#9b907f'],1,6,.12)}
+    for(const a of[-545,-318,-80,165])R(a-3,-125,a+3,trackZ(a)-5,'#8f8270');
     R(-308,52,-250,112,'#bba88a');R(-368,118,-309,172,'#c4b393');
     for(let i=0;i<9;i++)for(let j=0;j<4;j++){R(-340+i*30,-64+j*5,-318+i*30,-61+j*5,'#5f7a3c')}
     c.fillStyle='#6a6259';for(let x=-590;x<190;x+=1)c.fillRect((x-X0)*k,(trackZ(x)-6-Z0)*k,k+1,12*k);
@@ -111,21 +121,21 @@ const hillY=(x,z)=>{const d=Math.hypot(Math.max(X1-5-x>0?0:x-X1,0),Math.max(Z0-z
  const N=1500,ico=new THREE.IcosahedronGeometry(1,1),pp=ico.attributes.position;for(let i=0;i<pp.count;i++){const f=1+.16*Math.sin(pp.getX(i)*9+pp.getY(i)*7+pp.getZ(i)*5);pp.setXYZ(i,pp.getX(i)*f,pp.getY(i)*f,pp.getZ(i)*f)}ico.computeVertexNormals();
  const L=new THREE.InstancedMesh(ico,new THREE.MeshStandardMaterial({roughness:1}),N),K=new THREE.InstancedMesh(new THREE.CylinderGeometry(.18,.28,1,5),new THREE.MeshStandardMaterial({color:0x5b4634}),N),mm=new THREE.Matrix4(),qq=new THREE.Quaternion();
  const tree=(i,x,y,z,s)=>{mm.compose(V(x,y+s*1.5,z),qq,V(s,s*1.25,s));L.setMatrixAt(i,mm);L.setColorAt(i,_c.set([0x4c6132,0x5d7038,0x3f5530,0x8a7a3a,0x9a6a34][rnd()**1.6*5|0]));mm.compose(V(x,y+s*.45,z),qq,V(1,s,1));K.setMatrixAt(i,mm)};
- let i=0;const near=[[-38,-70],[-32,-74],[-14,-72],[-42,-62],[-252,108],[-306,108],[-366,120],[-312,170],[-340,172],[-376,-14],[-322,-16],[-376,14],[-320,14],[60,74],[-66,60],[-66,90],[-66,130],[190,30],[200,-20],[195,60]];
+ let i=0;const near=[[-38,-70],[-32,-74],[-14,-72],[-42,-62],[-252,108],[-306,108],[-366,120],[-312,170],[-340,172],[-376,-14],[-322,-16],[-376,14],[-320,14],[60,74],[-66,60],[-66,90],[-66,130],[190,30],[200,-20],[195,60],[-488,-188],[-470,-160],[-230,-190],[-380,-190],[-206,-150],[6,-188],[-146,-188],[248,-168],[204,-190],[118,-193],[218,-199],[233,-203]];
  for(const[x,z]of near)tree(i++,x,0,z,rr(2.2,3.4));
  while(i<N){const x=rr(X0+60,700),z=rr(-640,660);if(x<X1+6&&z>Z0-6&&z<Z1+6)continue;tree(i++,x,hillY(x,z)-.4,z,rr(2.4,5.2))}L.castShadow=true;L.frustumCulled=K.frustumCulled=false;scene.add(L,K);woodsMesh.push(L,K)}
 
 /* ---------- 坑口 ---------- */
 const STEEL=0x7a4a3c, RED=0xffffff;
-function headframe(x,H,k,hx){ // 櫓。東(+x)に控え脚、その先に巻揚機室
-  at(x,0,0,0,()=>{const b=3.6*k,t=1.5*k,top=H-3,n=5,pt=(sx,sz,f)=>V(sx*lerp(b,t,f),top*f,sz*lerp(b,t+.5,f));
-    for(const a of[-1,1])for(const c of[-1,1])beam(pt(a,c,0),pt(a,c,1),.34*k,M.steel,STEEL);
-    for(let i=0;i<n;i++){const f=i/n,e=(i+1)/n;for(const c of[-1,1]){beam(pt(-1,c,e),pt(1,c,e),.2*k,M.steel,STEEL);beam(pt(c,-1,e),pt(c,1,e),.2*k,M.steel,STEEL);
-      beam(pt(-1,c,f),pt(1,c,e),.13*k,M.steel,STEEL);beam(pt(1,c,f),pt(-1,c,e),.13*k,M.steel,STEEL);if(i){beam(pt(c,-1,f),pt(c,1,e),.13*k,M.steel,STEEL);beam(pt(c,1,f),pt(c,-1,e),.13*k,M.steel,STEEL)}}}
-    for(const c of[-1,1]){beam(V(t,top,c*(t+.4)),V(14*k,0,c*3.2*k),.36*k,M.steel,STEEL);beam(V(t,top*.55,c*(t+1)),V(8.6*k,top*.43,c*2.6*k),.16*k,M.steel,STEEL)}
-    beam(V(8.6*k,top*.43,-2.6*k),V(8.6*k,top*.43,2.6*k),.2*k,M.steel,STEEL);
-    bx(5.4*k,.16,5.2*k,.9*k,top,0,M.steel,0x5c3a30);
-    for(const c of[-1,1]){for(let i=0;i<5;i++)bx(.06,1,.06,(-1.8+i*1.35)*k,top,c*2.6*k,M.steel,STEEL);bx(5.4*k,.06,.06,.9*k,top+1,c*2.6*k,M.steel,STEEL);bx(1.2,.5,.3,1.6*k,top,c*1.15+.5,M.steel,STEEL);bx(1.2,.5,.3,1.6*k,top,c*1.15-.5,M.steel,STEEL)}
+function headframe(x,H,k,hx,z0=0,ms=M.steel,fc=STEEL){ // 櫓。東(+x)に控え脚、その先に巻揚機室
+  at(x,0,z0,0,()=>{const b=3.6*k,t=1.5*k,top=H-3,n=5,pt=(sx,sz,f)=>V(sx*lerp(b,t,f),top*f,sz*lerp(b,t+.5,f));
+    for(const a of[-1,1])for(const c of[-1,1])beam(pt(a,c,0),pt(a,c,1),.34*k,ms,fc);
+    for(let i=0;i<n;i++){const f=i/n,e=(i+1)/n;for(const c of[-1,1]){beam(pt(-1,c,e),pt(1,c,e),.2*k,ms,fc);beam(pt(c,-1,e),pt(c,1,e),.2*k,ms,fc);
+      beam(pt(-1,c,f),pt(1,c,e),.13*k,ms,fc);beam(pt(1,c,f),pt(-1,c,e),.13*k,ms,fc);if(i){beam(pt(c,-1,f),pt(c,1,e),.13*k,ms,fc);beam(pt(c,1,f),pt(c,-1,e),.13*k,ms,fc)}}}
+    for(const c of[-1,1]){beam(V(t,top,c*(t+.4)),V(14*k,0,c*3.2*k),.36*k,ms,fc);beam(V(t,top*.55,c*(t+1)),V(8.6*k,top*.43,c*2.6*k),.16*k,ms,fc)}
+    beam(V(8.6*k,top*.43,-2.6*k),V(8.6*k,top*.43,2.6*k),.2*k,ms,fc);
+    bx(5.4*k,.16,5.2*k,.9*k,top,0,ms,0x5c3a30);
+    for(const c of[-1,1]){for(let i=0;i<5;i++)bx(.06,1,.06,(-1.8+i*1.35)*k,top,c*2.6*k,ms,fc);bx(5.4*k,.06,.06,.9*k,top+1,c*2.6*k,ms,fc);bx(1.2,.5,.3,1.6*k,top,c*1.15+.5,ms,fc);bx(1.2,.5,.3,1.6*k,top,c*1.15-.5,ms,fc)}
     for(const a of[-1,1])for(const c of[-1,1])bx(1,.5,1,a*b,0,c*b,M.stone);
     for(const c of[-1,1])bx(1.6,.9,1.4,14*k,0,c*3.2*k,M.stone);
   });
@@ -143,14 +153,14 @@ function brickHall(x,z,w,d,h,rh,ry=0,nw=4,roof=M.tile,rc=0x8a8f96){
 function chimney(x,z,h,r){bx(r*3.2,3,r*3.2,x,0,z,M.brick);cyl(r*.68,r,h-3,x,3,z,M.brick,0xffffff,18);cyl(r*.86,r*.72,1.2,x,h-1,z,M.brick,0xcaa,18);for(const f of[.35,.6,.82])cyl(r*lerp(1,.68,f)+.07,r*lerp(1,.68,f)+.07,.22,x,h*f,z,M.steel,0x444444,18);solid(x,z,r*3.2,r*3.2)}
 headframe(0,18.9,1,32);headframe(100,27,1.35,42);
 brickHall(34,0,17,12.2,9.6,4,0,4);brickHall(146,0,20,15,11,4.6,0,5);
-for(const[x,k]of[[0,1],[100,1.35]]){ // 坑口の建屋と信号所
-  at(x,0,0,0,()=>{for(const a of[-1,1])bx(1,4.6,9*k,a*-5.6*k*(a>0?1:1),0,0,M.brick);box(13*k,.2,6*k,0,5.2*k,6*k,M.tin,0xb8aaa0,.16);for(const a of[-1,1])bx(.22,4.7*k,.22,a*6*k,0,8.6*k,M.plank,0x8a735c);
-    for(const s of[-1,1]){bx(6.6,.5,.4,0,0,s*3.2,M.stone);bx(.4,.5,6.6,s*3.2,0,0,M.stone);for(let i=0;i<4;i++)bx(.06,1.5,.06,-3+i*2,.5,s*3.3,M.steel,0xc9a227)}bx(1.5,2.4,1.5,-3.9,0,6.4*k,M.plank,0xc8b7a0);bx(1.2,.8,.06,-3.9,1.2,6.4*k+.78,M.glow,0xc6cfcc)});lamp(x,4.4,6,0xffc070,1.6);lamp(x-5,5,-4)}
+for(const[x,k,z0]of[[0,1,0],[100,1.35,0],[-112,1,-160],[-50,1.1,-160]]){ // 坑口の建屋と信号所
+  at(x,0,z0,0,()=>{for(const a of[-1,1])bx(1,4.6,9*k,a*-5.6*k*(a>0?1:1),0,0,M.brick);box(13*k,.2,6*k,0,5.2*k,6*k,M.tin,0xb8aaa0,.16);for(const a of[-1,1])bx(.22,4.7*k,.22,a*6*k,0,8.6*k,M.plank,0x8a735c);
+    for(const s of[-1,1]){bx(6.6,.5,.4,0,0,s*3.2,M.stone);bx(.4,.5,6.6,s*3.2,0,0,M.stone);for(let i=0;i<4;i++)bx(.06,1.5,.06,-3+i*2,.5,s*3.3,M.steel,0xc9a227)}bx(1.5,2.4,1.5,-3.9,0,6.4*k,M.plank,0xc8b7a0);bx(1.2,.8,.06,-3.9,1.2,6.4*k+.78,M.glow,0xc6cfcc)});lamp(x,4.4,z0+6,0xffc070,1.6);lamp(x-5,5,z0-4)}
 brickHall(66,32,20,10,6.2,2.8,0,5);sign('ポンプ室',3.4,.8,66,5.1,37.2,0,'#f5f3ea','#1b1b1b');
 brickHall(-20,-22,19,10,5,2.6,0,5);sign('安全燈室 浴室',5,.8,-20,4.2,-16.85,0,'#f5f3ea','#1b1b1b');
 brickHall(-16,54,18,10,5.4,2.6,0,5);sign('事務所',3,.8,-16,4.5,48.85,PI,'#f5f3ea','#1b1b1b');
 brickHall(96,52,44,14,7.4,4,0,9,M.tin,0x8d8078);sign('汽罐場',3.4,.9,96,6.5,44.85,PI,'#f5f3ea','#1b1b1b');
-const stacks=[[80,66,46,2.2],[98,66,50,2.4],[116,66,42,2.1]];stacks.forEach(s=>chimney(...s));
+const stacks=[[80,66,46,2.2],[98,66,50,2.4],[116,66,42,2.1]],stacks2=[[-284,-150,31.2,2.15],[-28,-141,30,1.7],[196,-168,20,1.1]];stacks2.forEach(s=>chimney(...s));stacks.forEach(s=>chimney(...s));
 for(let i=0;i<5;i++){cyl(1.1,1.1,5,78+i*9,7,44.2,M.steel,0x4a4a4c,12)}
 // 選炭場と桟橋
 at(100,0,-107,0,()=>{for(const x of[-18,-9,0,9,18])for(const z of[-10,-5.2,0,5.2,10])if(Math.abs(z)!=0||true)bx(.5,7,.5,x,0,z,M.steel,0x5e4b42);bx(40,.4,24,0,7,0,M.steel,0x5e4b42);bx(38,8,22,0,7.4,0,M.tin,0xb7a89c);gable(38,22,15.4,5,.6,M.tin,0xb7a89c,M.tin,0x8f7f74);bx(30,2.6,5,0,20,0,M.tin,0xa99a8e);box(31,.2,3.4,0,23.2,1.5,M.tin,0x8f7f74,.4);box(31,.2,3.4,0,23.2,-1.5,M.tin,0x8f7f74,-.4);
@@ -177,6 +187,55 @@ for(let x=-585;x<185;x+=10)for(const o of[-2.5,2.5])for(const r of[-.53,.53]){be
 {const n=Math.floor(770/.9),q=new THREE.InstancedMesh(new THREE.BoxGeometry(.22,.16,2.1),new THREE.MeshStandardMaterial({color:0x564536,roughness:1}),n*2),m=new THREE.Matrix4();for(let i=0;i<n;i++)for(const s of[0,1]){const x=-585+i*.9;m.makeTranslation(x,.2,trackZ(x)+(s?2.5:-2.5));q.setMatrixAt(i*2+s,m)}q.receiveShadow=true;q.frustumCulled=false;scene.add(q)}
 for(let x=-580;x<80;x+=30){if(Math.abs(x+189)<4)continue;for(const s of[-1,1])bx(.26,7.2,.26,x,0,trackZ(x)+s*5.6,M.plank,0x5d4b3b);bx(.16,.2,11.4,x,6.9,trackZ(x),M.plank,0x5d4b3b);for(const s of[-2.5,2.5]){bx(.14,.5,.14,x,6.4,trackZ(x)+s,M.plain,0xeeeeee);beam(V(x,6.15,trackZ(x)+s),V(x+30,6.15,trackZ(x+30)+s),.045,M.steel,0x3a3026)}}
 bx(6,.12,9.5,-189,.28,trackZ(-189),M.plank,0x9a866f);
+
+/* ---------- 宮原坑(竪坑) ---------- */
+headframe(-112,22,1,32,-160);headframe(-50,26.5,1.1,36,-160,M.plank,0xb0906a);
+brickHall(-78,-160,17,11,6.6,3.6,0,4);brickHall(-10,-160,15,11,6.6,3.6,0,4);
+brickHall(-84,-184,26,11,10,4,0,6);sign('デビーポンプ室',5.4,.9,-84,8.9,-178.3,0,'#f5f3ea','#1b1b1b');
+brickHall(-46,-137,24,10,6,3,0,5,M.tin,0x8d8078);sign('宮原坑',.8,2.6,-148,2,-128,PI/2,'#f4f1e6','#141414',true);bx(1,4,1,-148.6,0,-128,M.brick);
+for(const[x,z]of MIYA){const m=new THREE.Mesh(new THREE.CylinderGeometry(3,3,40,24,1,true),new THREE.MeshStandardMaterial({color:0x6a4a3c,side:THREE.BackSide}));m.position.set(x,-20,z);scene.add(m)}
+
+/* ---------- 斜坑 ---------- */
+function slope({x,w,h,len},col,face,fcol){
+  const pf=[[-w/2,0],[-w/2,h*.52]];for(let i=1;i<10;i++){const a=PI-PI*i/10;pf.push([Math.cos(a)*w/2,h*.52+Math.sin(a)*h*.48])}pf.push([w/2,h*.52],[w/2,0]);
+  const P=(s,q)=>V(x+q[0],slopeY(s)+q[1],SZ-s),quad=(a,b,c,d,u0,u1,v0,v1,mat,c0)=>{for(const[t,uv]of[[[a,b,c],[u0,v0,u1,v0,u1,v1]],[[a,c,d],[u0,v0,u1,v1,u0,v1]]]){const g0=new THREE.BufferGeometry().setFromPoints(t);g0.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g0.computeVertexNormals();add(g0,mat,c0)}};
+  for(let s=SP;s<len;s+=5){const e=Math.min(len,s+5);let v=0;for(let i=0;i<pf.length-1;i++){const a=pf[i],b=pf[i+1],d=Math.hypot(b[0]-a[0],b[1]-a[1]);quad(P(s,a),P(e,a),P(e,b),P(s,b),s,e,v,v+d,face,col);v+=d}}
+  for(let s=-8;s<len;s+=s<30?1.5:5){const e=Math.min(len,s+(s<30?1.5:5));if(s>=0)quad(P(s,[-w/2,.0]),P(s,[w/2,0]),P(e,[w/2,0]),P(e,[-w/2,0]),0,w,s,e,M.stone,0x8d867b)}
+  quad(P(len,[-w/2,0]),P(len,[w/2,0]),P(len,[w/2,h]),P(len,[-w/2,h]),0,w,0,h,M.rock,0x221f1c);
+  const y=slopeY(SP),S=new THREE.Shape([[-w/2-1.6,y-1],[w/2+1.6,y-1],[w/2+1.6,2.6],[-w/2-1.6,2.6]].map(p=>new THREE.Vector2(...p))),H=new THREE.Path();pf.forEach((p,i)=>H[i?'lineTo':'moveTo'](p[0],p[1]+y));H.closePath();S.holes.push(H);
+  add(new THREE.ShapeGeometry(S),face,fcol,mtx(x,0,SZ-SP+.02));bx(w+3.2,2.6,.7,x,0,SZ-SP-.36,face,fcol);bx(w+3.8,.35,1.1,x,2.6,SZ-SP-.3,M.stone);
+  for(let i=0;i<=8;i++){const a=PI*i/8;box(.55,.8,.3,x+Math.cos(a)*(w/2+.35),y+h*.52+Math.sin(a)*(h*.48+.35),SZ-SP+.12,M.stone,0xe0d8ca,0,0,a-PI/2)}
+  for(const s of[-1,1]){bx(.6,7,SP+.4,x+s*(w/2+.3),-6,SZ-SP/2,face,fcol);bx(.8,.2,SP+.6,x+s*(w/2+.3),1,SZ-SP/2,M.stone)}
+  solid(x,SZ-SP/2-1,w+1,SP+2);
+  for(let s=30;s<len-2;s+=20){const ly=slopeY(s)+h-.45;at(x,ly,SZ-s,0,()=>bx(.3,.16,.3,0,0,0,M.deepglow,0xfff0d0));lamp(x,ly-.3,SZ-s,0xffd08a,1.2)}lamp(x,2.2,SZ-SP+1,0xffd08a,1.2);
+}
+function slopeRail(x,s0,s1,g0=.4){for(let s=s0;s<s1;){const d=s>-8&&s<10||Math.abs(s-SEND)<9?2:8,e=Math.min(s1,s+d);for(const r of[-g0,g0])beam(V(x+r,slopeY(s)+.14,SZ-s),V(x+r,slopeY(e)+.14,SZ-e),.1,M.steel,0x9a948c);s=e}for(let s=s0;s<s1;s+=1.4)box(g0*2+.8,.1,.2,x,slopeY(s)+.05,SZ-s,M.plank,0x55432f)}
+const CONC=0xcbc6ba;
+slope(SLOPES[0],0xa9a498,M.plain,CONC);slope(SLOPES[1],0xa9a498,M.plain,CONC);slope(SLOPES[2],0xc0a090,M.brick,0xffffff);slope(SLOPES[3],0xb0a494,M.rock,0xffffff);
+slopeRail(-545,-30,515);slopeRail(-579.4,-26,70);slopeRail(-576.6,-26,70);slopeRail(-316.4,-30,70);slopeRail(165,-14,60,.33);
+// 三川坑
+const shed=(x,z,w,d,h,rh,name,fz,mat=M.plain,col=0xe3ddcd)=>{at(x,0,z,0,()=>{bx(w,h,d,0,0,0,mat,col);bx(w+.1,.9,d+.1,0,0,0,M.stone);gable(w,d,h,rh,.6,mat,col,M.tile,0x7d828a);const n=Math.max(2,Math.round(w/3.4));for(let i=0;i<n;i++)for(const s of[-1,1]){const px=(i-(n-1)/2)*w/n;bx(1.9,1.5,.1,px,1.5,s*(d/2+.03),M.glow,0xc3cfd0);bx(.07,1.5,.16,px,1.5,s*(d/2+.03),M.plank,0x5a4a3c);bx(1.9,.07,.16,px,2.2,s*(d/2+.03),M.plank,0x5a4a3c)}});if(name)sign(name,name.length*.8+.6,.9,x,h-.75,z+fz*(d/2+.12),fz>0?0:PI,'#1f3466','#fff');solid(x,z,w,d)};
+shed(-545,-119.5,13,8,6,2.6,'巻揚機室',-1);shed(-578,-119.5,13,8,6,2.6,'巻揚機室',-1);
+shed(-503,-130,26,11,4.6,2.8,'労務事務所',-1);shed(-503,-176,24,12,5,3,'浴場 更衣室',1);
+bx(3,.75,22,-540.6,0,-143,M.stone);for(let z=-154;z<=-132;z+=5.5)bx(.18,3.6,.18,-539.5,0,z,M.plank,0x7a6654);box(4.6,.12,24,-541,3.8,-143,M.tin,0x9a8d82,0,0,-.08);solid(-540.6,-143,3,22);
+for(let x=-537;x<-492;x+=4.5)for(const z of[-146,-143])bx(.16,2.9,.16,x,0,z,M.plank,0x7a6654);box(46,.12,2.6,-515,3.15,-145.5,M.tin,0x9a8d82,.28);box(46,.12,2.6,-515,3.15,-143.4,M.tin,0x9a8d82,-.28);
+at(-610,0,-140,0,()=>{for(const a of[-6,0,6])for(const b of[-5,5])bx(.5,7,.5,a,0,b,M.steel,0x5e4b42);bx(15,9,13,0,7,0,M.tin,0xb7a89c);gable(15,13,16,3.4,.6,M.tin,0xb7a89c,M.tin,0x8f7f74);for(let i=0;i<4;i++)bx(2,1.6,.1,-5.2+i*3.5,11,6.55,M.glow,0xaab4b2)});sign('三川坑 選炭場',7,1.2,-610,14.6,-133.3,0,'#f5f3ea','#1b1b1b');
+beam(V(-578,2,-146),V(-604,11.5,-141),2.2,M.tin,0xa99a8e);bx(5,4.4,6,-578,0,-143,M.tin,0xa99a8e);beam(V(-592,0,-143.4),V(-592,6.4,-143.4),.4,M.steel,0x5e4b42);
+// 宮浦坑
+for(let s=-9;s<70;s+=3){beam(V(-320.1,slopeY(s)+.62,SZ-s),V(-320.1,slopeY(s+3)+.62,SZ-s-3),.5,M.steel,0x4a4a4c);box(1.3,.08,3.1,-320.1,slopeY(s+1.5)+.95,SZ-s-1.5,M.coal,0x6a6a70,s>0?-Math.atan(SG):0)}
+shed(-322,-143,9,9,6.4,2.4,'',1,M.tin,0xa99a8e);shed(-312,-121,13,8,6,2.6,'巻揚機室',-1,M.brick,0xffffff);beam(V(-325,5,-141),V(-346,12.5,-117),2.3,M.tin,0xa99a8e);
+at(-350,0,-113,0,()=>{for(const a of[-5,0,5])for(const b of[-4,4])bx(.5,7.4,.5,a,0,b,M.steel,0x5e4b42);bx(13,8,11,0,7.4,0,M.tin,0xb7a89c);gable(13,11,15.4,3,.6,M.tin,0xb7a89c,M.tin,0x8f7f74);for(let i=0;i<3;i++)bx(2,1.6,.1,-4+i*4,11,5.55,M.glow,0xaab4b2)});beam(V(-350,8.5,-107),V(-350,5.2,-82),1.7,M.tin,0xa99a8e);
+brickHall(-262,-150,26,12,7,3.6,0,5,M.tin,0x8d8078);sign('汽罐場',3,.9,-262,6,-143.8,0,'#f5f3ea','#1b1b1b');shed(-248,-176,30,11,4.8,2.8,'宮浦坑 繰込場',1);
+bx(3,.75,24,-311.6,0,-144.5,M.stone);solid(-311.6,-144.5,3,24);for(let z=-156;z<=-133;z+=5.5)bx(.18,3.6,.18,-310.5,0,z,M.plank,0x7a6654);box(4.6,.12,25,-312,3.8,-144.5,M.tin,0x9a8d82,0,0,-.08);
+at(-356,0,-178,0,()=>{bx(7,3.6,1,0,0,0,M.brick);bx(7.6,.3,1.3,0,3.6,0,M.stone);bx(2.6,2.4,.1,0,0,.5,M.plain,0x0c0b0a)});sign('材料降下坑',2.8,.7,-356,3,-177.45,0,'#f5f3ea','#1b1b1b');for(const a of[-.4,.4])bx(.1,.12,40,-356+a,.06,-157,M.steel,0x8c8078);
+// 大浦坑(明治のはじめ)と、その前の時代の横穴
+brickHall(184,-168,12,9,4.6,2.6,0,3);sign('汽力巻揚機',3.2,.7,184,3.9,-163.35,0,'#f5f3ea','#1b1b1b');
+for(const[x,z]of[[134,-182],[134,-166],[134,-150]])at(x,0,z,0,()=>{bx(17,2.6,6,0,0,0,M.plank,0x8f7a64);gable(17,6,2.6,2.4,.8,M.plank,0x8f7a64,M.plank,0xa08a5a);for(let i=0;i<4;i++)bx(1.5,1.5,.1,-6+i*4,.5,3.04,M.glow,0xd8cdb0);solid(x,z,17,6)});
+for(const s of[-1,1])bx(.35,3.4,.35,165+s*2.4,0,-142,M.plank,0x8a6d4b);bx(6,.35,.35,165,3.4,-142,M.plank,0x8a6d4b);sign('大浦坑',2.2,.75,165,3.0,-141.7,0,'#b79a6c','#1b1208');
+heap(206,-140,9,5);
+{const q=new THREE.SphereGeometry(1,28,12,0,PI*2,0,PI/2),p0=q.attributes.position;for(let i=0;i<p0.count;i++){const a=p0.getX(i),b=p0.getZ(i),f=1+.09*Math.sin(a*6+b*4)+.06*Math.sin(b*11);p0.setXYZ(i,a*21*f,p0.getY(i)*10*f,Math.min(b*17*f,7.6))}q.computeVertexNormals();add(q,M.plain,0x7d8a50,mtx(226,-.1,-196));solid(226,-197,40,18);
+ at(226,0,-188.2,0,()=>{bx(13,4.6,.8,0,0,0,M.rock,0xc0b09a);bx(8,2,.7,0,4.4,-.1,M.rock,0xb5a58e);bx(1.7,1.55,.12,0,0,.4,M.plain,0x090807);for(const a of[-1,1])cyl(.13,.15,1.7,a*.95,0,.5,M.plank,0x9a7a54,7);box(2.3,.22,.25,0,1.75,.5,M.plank,0x9a7a54);bx(1.4,.1,3,0,0,2,M.plank,0x8a6d4b);for(const[a,b]of[[2.4,1.6],[3,2.3],[2.2,2.6]])add(new THREE.IcosahedronGeometry(.45,0),M.coal,0xffffff,mtx(a,.25,b))})}
+[[-560,-140],[-525,-158],[-590,-160],[-500,-150],[-300,-165],[-335,-158],[-270,-168],[-365,-160],[-130,-146],[-66,-146],[-20,-176],[150,-146],[180,-146],[214,-170]].forEach(p=>lampPost(...p));
 
 /* ---------- 炭鉱町 ---------- */
 const woods=[0xa58d74,0x8f7a64,0xb29a80,0x7f6c59], cloths=[0xf4f1e8,0x9fb4cf,0xd8b4a8,0x40588c,0xe8dcae,0xb84a3c,0xffffff];

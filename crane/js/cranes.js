@@ -96,7 +96,8 @@ window.CRANES = (() => {
     const b = new B();
     // 通路の白線、機械、トレーラ、ラック、基礎
     for (const x of [-1.6, 1.6]) b.box(M.white, .12, .02, 60, x, .012, 0);
-    for (const [x, z, w, h, d] of [[-6, -5, 3.4, 2.6, 4], [6.6, 2.8, 2.6, 2.9, 3], [-7, 9.5, 2.4, 2.2, 3.6], [6.5, -20, 4, 2.4, 3]]) { b.box(M.green, w, h * .7, d, x, h * .35, z).box(M.white, w * .7, h * .3, d * .5, x, h * .85, z - d * .12).box(M.dark, w * .3, h * .32, .06, x, h * .5, z + d / 2 + .02).box(M.hazard, w + .4, .02, d + .4, x, .012, z); }
+    const mach = [[-6, -5, 3.4, 2.6, 4], [6.6, 2.8, 2.6, 2.9, 3], [-7, 9.5, 2.4, 2.2, 3.6], [6.5, -20, 4, 2.4, 3]];
+    for (const [x, z, w, h, d] of mach) { b.box(M.green, w, h * .7, d, x, h * .35, z).box(M.white, w * .7, h * .3, d * .5, x, h * .85, z - d * .12).box(M.dark, w * .3, h * .32, .06, x, h * .5, z + d / 2 + .02).box(M.hazard, w + .4, .02, d + .4, x, .012, z); }
     b.box(M.blue, 2.6, .18, 9, 5, 1.22, -6).box(M.dark, .9, .4, 8.6, 5, .95, -6); for (const z of [-9.4, -8.3, -2.9]) for (const x of [-1.05, 1.05]) b.cyl(M.rubber, .48, .34, 5 + x, .48, z, 'x');
     b.box(M.white, 2.4, 2.3, 1.9, 5, 1.75, -11.8).box(M.glass, 2.2, .8, .05, 5, 2.2, -12.77).cyl(M.rubber, .5, .34, 4, .5, -12, 'x').cyl(M.rubber, .5, .34, 6, .5, -12, 'x');
     for (const z of [8.8, 11, 13.2]) b.box(M.yellow, 2.2, .6, .25, 5.2, .3, z).box(M.yellow, .14, 1.5, .14, 6.25, .75, z).box(M.yellow, .14, 1.5, .14, 4.15, .75, z);
@@ -109,7 +110,9 @@ window.CRANES = (() => {
     mesh.forEach(m => W.add(m));
     const slings = [0, 1, 2, 3].map(() => rope(W, .022, M.steel)), ropes = [0, 1, 2, 3].map(() => rope(W, .02)), mk1 = marker(2.6, 2.6); W.add(mk1);
     const stat = [[4, -6.6, -4.2, 2.6], [5.4, 6, 2.8, 2.9], [6.5, -20, 4, 3]];
-    const solid = [box(-6, -5, 3.4, 4, 2.6), box(6.6, 2.8, 2.6, 3, 2.9), box(-7, 9.5, 2.4, 3.6, 2.2), box(6.5, -20, 4, 3, 2.4), box(5, -6, 2.6, 9, 1.31), box(5, -11.8, 2.4, 1.9, 2.95), box(5.2, 11, 2, 4.8, .6), box(-4.5, 17, 3, 3.4, .5)];
+    const solid = [box(5, -6, 2.6, 9, 1.31, .4, 'トレーラの荷台'), box(5, -11.8, 2.4, 1.9, 2.9, 0, 'トレーラの運転台'), box(-4.5, 17, 3, 3.4, .5, 0, '据付け基礎')];
+    for (const [x, z, w, h, d] of mach) solid.push(box(x, z, w, d, h * .7, 0, '工作機械'), box(x, z - d * .12, w * .7, d * .5, h, h * .7, '工作機械'));
+    for (const z of [8.8, 11, 13.2]) { solid.push(box(5.2, z, 2.2, .25, .6, 0, '鋼材ラック')); for (const x of [4.15, 6.25]) solid.push(box(x, z, .14, .14, 1.5, 0, 'ラックの支柱')); }
     return {
       scene: W, C, mesh, slings, ropes, mk: mk1, solid,
       draw(S) {
@@ -121,7 +124,14 @@ window.CRANES = (() => {
       },
     };
   }
-  const box = (x, z, w, d, top) => ({ x0: x - w / 2, x1: x + w / 2, z0: z - d / 2, z1: z + d / 2, top });
+  // 当たり判定用の直方体。y0〜top が高さの範囲、n は名前、own はクレーンと一緒に動く物
+  const box = (x, z, w, d, top, y0 = -30, n = '障害物', own) => ({ x0: x - w / 2, x1: x + w / 2, z0: z - d / 2, z1: z + d / 2, top, y0, n, own });
+  // 橋形クレーンの脚・桁(走行位置 z に付いて動く)
+  const frameBoxes = (z, land, zl, portal, y) => {
+    const a = []; for (const x of [0, land]) { for (const s of [-zl, zl]) a.push(box(x, z + s, 1.3, 1.1, y - 1, 0, 'クレーンの脚', 1)); a.push(box(x, z, 1.1, zl * 2 + 4, 2.95, 1.45, '脚の下桁', 1), box(x, z, 1.1, zl * 2, portal + .75, portal - .75, '脚の中桁', 1)); }
+    for (const s of [-zl, zl]) { a.push(box(land / 2, z + s, -land, 1, portal + .65, portal - .65, '脚の中桁', 1)); for (let i = 0; i < 8; i++) { const k = (i + .5) / 8, h = (y - 1.5 - portal) / 8; a.push(box(land * k, z + s, -land / 8, .7, portal + .5 + h * (i + 1), portal + .5 + h * i, '斜材', 1)); } }
+    return a;
+  };
   const overhead = {
     id: 'overhead', name: '天井クレーン', tag: '工場の中で、重い部品や鋼材を運ぶ', plateText: '20t', place: '機械工場',
     rated: 20, hookMass: .6, top: 10.95, wind: false, jig: '玉掛け', auxName: null,
@@ -131,8 +141,8 @@ window.CRANES = (() => {
     world: overheadWorld,
     reset(S) { S.d = { i: 0, loads: ohLoads.map(l => ({ ...l, px: l.x, py: l.base, pz: l.z, done: false })), err: [] }; },
     mass(S) { return S.load ? S.d.loads[S.d.i].m : 0; },
-    box(S) { const l = S.d.loads[S.d.i]; return S.load ? { off: 1.6 + l.h, hw: l.w / 2 - .05, hd: l.d / 2 - .05 } : { off: .45, hw: .3, hd: .2 }; },
-    obs(S, W) { return W.solid.concat(S.d.loads.filter((l, i) => !(S.load && i === S.d.i)).map(l => box(l.px, l.pz, l.w, l.d, l.py + l.h))); },
+    box(S) { const l = S.d.loads[S.d.i], k = { n: 'フック', y0: -.35, y1: 1.95, hw: .37, hd: .3 }; return S.load ? { off: 1.6 + l.h, parts: [{ n: 'つり荷', y0: -1.6 - l.h, y1: -1.6, hw: l.w / 2 - .02, hd: l.d / 2 - .02 }, k] } : { off: .35, parts: [k] }; },
+    obs(S, W) { const a = W.solid.concat(S.d.loads.filter((l, i) => !(S.load && i === S.d.i)).map(l => box(l.px, l.pz, l.w, l.d, l.py + l.h, l.py, l.name))); a.push(box(7.4, S.z.p + 1.9, 1.8, 1.7, 9, 6.85, '運転室', 1)); return a; },
     tick(S) { if (S.load) { const l = S.d.loads[S.d.i]; l.px = S.P.x; l.pz = S.P.z; l.py = S.P.y - 1.6 - l.h; } },
     goal(S) {
       const l = S.d.loads[S.d.i]; if (!l) return null;
@@ -186,7 +196,7 @@ window.CRANES = (() => {
     p.aux = part(group(make(b => { b.box(M.red, 2.4, .35, 3.4, -4.6, 22.65, 0); for (const z of [-1.5, 1.5]) for (const x of [-5.4, -3.8]) b.cyl(M.steel, .22, .16, x, 22.48, z, 'z'); }), at(make(b => el.drum(b, .4, 1.5)), -4.2, 23.35, 0, Math.PI / 2), at(make(b => el.motor(b, .3, .9)), -5.2, 23.2, .3, Math.PI / 2)), 'aux');
     trolley.add(p.main, p.aux); const bridge = group(p.girder, p.bogie, p.cab, p.electric, trolley);
     p.beam = part(make(b => {
-      b.box(M.yellow, 1, 1.5, 6.6, 0, 5.4, 0).box(M.yellow, 1.5, .12, 6.8, 0, 4.62, 0).box(M.yellow, 1.5, .12, 6.8, 0, 6.16, 0).box(M.steel, 1.9, .06, 5, 0, 4.4, 0);
+      b.box(M.yellow, 1, 1.5, 6.1, 0, 5.4, 0).box(M.yellow, 1.5, .12, 6.2, 0, 4.62, 0).box(M.yellow, 1.5, .12, 6.2, 0, 6.16, 0).box(M.steel, 1.9, .06, 5, 0, 4.4, 0);
       for (const s of [-1, 1]) { for (let i = 0; i < 4; i++) b.ext(i % 2 ? M.iron : M.dark, el.hookShape(.38, 1.0, 4.7), .09, 0, 0, s * (2.5 + (i - 1.5) * .1)); b.cyl(M.steel, .2, 1, 0, 4.9, s * 2.5, 'z'); for (const q of [-.35, .35]) b.cyl(M.orange, .62, .14, 0, 6.6, s * 2.4 + q, 'z'); b.box(M.dark, .9, .7, .1, 0, 6.5, s * 2.4); }
     }), 'beam');
     p.auxhook = part(hookBlock(.2, M.red), 'auxhook');
@@ -219,7 +229,9 @@ window.CRANES = (() => {
     const ropes = [0, 1, 2, 3, 4, 5].map(() => rope(W, i6(.035))), mk1 = marker(5, 6); W.add(mk1); function i6(r) { return r; }
     const lp = new T.Vector3();
     return {
-      scene: W, C, mk: mk1, solid: [box(10, 15, 8, 15, 7.4), box(10.2, 15, 5.6, 7, 11.2), { ...box(-3.6, -20, 4.4, 6.4, 1.2), cart: 1 }, box(-9, 2, 3.6, 3.6, 3.6), box(-9, 8, 3.6, 3.6, 3.6), box(9, -14, 3.6, 3.6, 3.6)], lad,
+      scene: W, C, mk: mk1, solid: [box(10, 15, 8, 15, 7.4, 7, '作業床'), ...[8.2, 21.8].flatMap(z => [6.4, 13].map(x => box(x, z, .6, .6, 7.2, 0, '作業床の柱'))), box(6.1, 9.8, .1, 3.6, 8.4, 7.4, '手すり'), box(6.1, 20.2, .1, 3.6, 8.4, 7.4, '手すり'),
+        ...[11.2, 18.8].map(z => box(10.2, z, 2.4, 1, 9.1, 0, '転炉の支え')), ...[[-2.6, 2.1], [-.8, 2.5], [1, 2.5], [2.8, 1.9], [4.1, 1.15]].map(([t, q]) => box(10.2 - .644 * t, 15, q * 2, q * 2, 7.45 + .765 * t + q, 7.45 + .765 * t - q, '転炉')), box(11, 15, 4.8, 4.8, 19.5, 14.5, '排ガスフード'), box(13.2, 15, .5, 15, 15.2, 7.2, '転炉の背面壁'),
+        box(-3.6, -20, 4.4, 6.4, 1.2, 0, '受鋼台車'), box(-9, 2, 3.8, 3.8, 3.7, 0, '置き鍋'), box(-9, 8, 3.8, 3.8, 3.7, 0, '置き鍋'), box(9, -14, 3.8, 3.8, 3.7, 0, '置き鍋')], lad,
       lip(S) { const a = S.aux.p * Math.PI / 180; return lp.set(S.d.px + LIP[0] * Math.cos(a) + LIP[1] * Math.sin(a), S.d.py + LIP[1] * Math.cos(a) - LIP[0] * Math.sin(a), S.d.pz); },
       draw(S, dt) {
         const D = S.d; C.bridge.position.z = S.z.p; C.trolley.position.x = S.x.p; C.hook.position.copy(S.P); C.hook.rotation.set(S.thz, 0, -S.thx);
@@ -242,13 +254,19 @@ window.CRANES = (() => {
     id: 'ladle', name: 'レードルクレーン', tag: '溶銑の入った鍋を運び、転炉へ注ぐ', plateText: '300t', place: '製鋼工場',
     rated: 300, hookMass: 38, top: 24, wind: false, jig: 'フック掛け', auxName: '傾動(補巻)',
     mission: '台車の溶銑鍋を吊り、転炉の炉口へ注いでから、空の鍋を台車へ戻します。',
-    x: { min: -8.6, max: 8.6, v: .67, a: .16, n: '横行' }, z: { min: -34, max: 34, v: 1.33, a: .18, n: '走行' }, y: { min: 2.6, max: 15.6, v: .25, v0: .4, a: .12, n: '主巻' }, aux: { min: 0, max: 112, v: 3, a: 2.4, n: '傾動' },
+    x: { min: -8.6, max: 8.6, v: .67, a: .16, n: '横行' }, z: { min: -34, max: 34, v: 1.33, a: .18, n: '走行' }, y: { min: 2.6, max: 14.3, v: .25, v0: .4, a: .12, n: '主巻' }, aux: { min: 0, max: 112, v: 3, a: 2.4, n: '傾動' },
     start: [-1, -12, 9], cab: S => [-9.6, 18.5, S.z.p + 5.4], cam: { yaw: .35, pitch: .12, d: 30 }, hard: .14, jikiri: true, eta: .85,
     world: ladleWorld,
     reset(S) { S.d = { px: -3.6, py: 3.8, pz: -20, fill: 1, flow: 0, spill: 0, good: false, t: 0 }; },
     mass(S) { return S.load ? 75 + 215 * S.d.fill : 0; },
-    box(S) { return S.load ? { off: 2.6, hw: 2, hd: 2 } : { off: .9, hw: .5, hd: 2.6 }; },
-    obs(S, W) { return W.solid.filter(o => S.load || !o.cart); },
+    box(S) {
+      const parts = [{ n: 'つりビーム', y0: 4.4, y1: 6.2, hw: .75, hd: 3.1 }, { n: '板フック', y0: -1, y1: 4.4, hw: .95, hd: .22, cz: -2.5 }, { n: '板フック', y0: -1, y1: 4.4, hw: .95, hd: .22, cz: 2.5 }]; if (!S.load) return { off: 1, parts };
+      // 鍋は上下2つに分け、傾きに合わせて回す
+      const a = S.aux.p * Math.PI / 180, q = Math.sin(a), k = Math.cos(a), f = a > .02 ? .9 : 1;
+      for (const [y, h, w] of [[-1.45, 1.15, 1.85], [.85, 1.15, 2.05]]) { const hx = (w * Math.abs(k) + h * Math.abs(q)) * f, hy = (h * Math.abs(k) + w * Math.abs(q)) * f; parts.push({ n: '溶銑鍋', cx: y * q, y0: y * k - hy, y1: y * k + hy, hw: hx, hd: 2 }); }
+      return { off: a > .02 ? -Math.min(parts[3].y0, parts[4].y0) : 2.6, parts };
+    },
+    obs(S, W) { const D = S.d, a = W.solid.slice(); if (!S.load) a.push(box(D.px, D.pz, 3.9, 3.9, D.py + 2, D.py - 2.6, '溶銑鍋')); a.push(box(-9.6, S.z.p + 5.4, 2.9, 2.9, 20.3, 16.9, '運転室', 1)); return a; },
     tick(S, dt, W) {
       const D = S.d; D.flow = 0;
       if (S.load) { D.px = S.P.x; D.py = S.P.y; D.pz = S.P.z; }
@@ -264,7 +282,7 @@ window.CRANES = (() => {
     auxLimit(S, r) { if (!S.load) return 0; if (r > 0 && S.P.y < 9.5) { if (!S.auto) S.warn('高さ 9.5 m 未満では傾動できません(インターロック)'); return 0; } return r; },
     goal(S) {
       const D = S.d; if (D.end) return null;
-      if (!S.load) return { x: D.px, z: D.pz, y: 3.8, safe: 5.2, act: 'フック掛け', text: 'つりビームを鍋の真上へ動かし、フックをトラニオンの高さまで下ろして掛ける', floor: .1 };
+      if (!S.load) return { x: D.px, z: D.pz, y: 3.8, safe: 7.6, act: 'フック掛け', text: 'つりビームを鍋の真上へ動かし、フックをトラニオンの高さまで下ろして掛ける', floor: .1 };
       if (D.fill > 0) return { x: MOUTH.x - 2.85, z: MOUTH.z, y: 14, safe: 14, aux: 112, text: '高さ 14 m まで巻き上げ、転炉の前で止めてから鍋を傾けて注ぐ', floor: 7.5, noact: 1 };
       if (S.aux.p > .5) return { x: MOUTH.x - 2.85, z: MOUTH.z, y: 14, safe: 14, aux: 0, text: '鍋を水平(0°)に戻す', floor: 7.5, noact: 1 };
       return { x: -3.6, z: -20, y: 3.8, safe: 13.4, act: 'フック外し', text: '空の鍋を台車へ戻し、着床したらフックを外す', floor: .1 };
@@ -354,7 +372,7 @@ window.CRANES = (() => {
       const bay = bi - 4; for (let i = 0; i < 11; i++) {
         const n = bay === 0 ? (targets.some(t => t[0] === i && t[1] === 0) ? 2 : [3, 2, 0, 2, 3, 2, 0, 1, 2, 3, 3][i]) : bay === 1 ? (i === 4 ? 1 : [2, 3, 2, 2, 0, 2, 3, 3, 2, 3, 2][i]) : 2 + (r() * 3 | 0);
         for (let k = 0; k < n; k++) byMat[(r() * 6) | 0].push([X(i), deckTop + k * CH, z]);
-        if (n && Math.abs(bay) < 3) hold.push({ ...box(X(i), z, CW - .3, CL - .3, deckTop + n * CH) });
+        if (n && Math.abs(bay) < 3) hold.push(box(X(i), z, CW - .2, CL - .3, deckTop + n * CH, 6, '隣のコンテナ'));
       }
     });
     byMat.forEach((l, i) => { const src = container(cMats[i]); src.children.forEach(m => { const I = new T.InstancedMesh(m.geometry, m.material, l.length), M4 = new T.Matrix4(); l.forEach((p, j) => I.setMatrixAt(j, M4.setPosition(...p))); I.castShadow = I.receiveShadow = true; I.frustumCulled = false; W.add(I); }); });
@@ -362,9 +380,9 @@ window.CRANES = (() => {
     const truck = make(b => { b.box(M.dark, 1.2, .3, 12.6, 0, 1.2, 0).box(M.dark, 2.4, .2, .3, 0, 1.4, -5.8).box(M.dark, 2.4, .2, .3, 0, 1.4, 5.8); for (const z of [3.6, 4.8, -3.6]) for (const x of [-1, 1]) b.cyl(M.rubber, .5, .4, x, .5, z, 'x'); b.box(M.orange, 2.4, 2.4, 2.2, 0, 1.9, -8).box(M.glass, 2.2, .9, .06, 0, 2.5, -9.12); for (const z of [-8.4, -6.6]) for (const x of [-1, 1]) b.cyl(M.rubber, .5, .4, x, .5, z, 'x'); }); W.add(truck);
     const lb = new B(); for (const x of [-5.8, -10.2, -14.4]) lb.box(M.white, .15, .02, 140, x, .012, 0); W.add(lb.done());
     const ropes = [0, 1, 2, 3].map(() => rope(W, .05)), mk1 = marker(CW + .5, CL + .5); W.add(mk1);
-    const portal = [box(0, 0, 1.2, 200, 14), box(-24, 0, 1.3, 200, 14)];
+    hold.push(box(23, 0, 33, 150, 6, -30, '船体')); for (const z of [-27.2, -13.6, 0, 13.6, 27.2]) hold.push(box(23, z, 29.5, 12.6, 7, 6, 'ハッチカバー'));
     return {
-      scene: W, C, mk: mk1, items, truck, hold, portal, targets: targets.map(([i, bay]) => ({ x: X(i), z: bay * 13.6, y: deckTop + (bay ? 0 : 2) * CH })),
+      scene: W, C, mk: mk1, items, truck, hold, targets: targets.map(([i, bay]) => ({ x: X(i), z: bay * 13.6, y: deckTop + (bay ? 0 : 2) * CH })),
       draw(S) {
         C.bridge.position.z = S.z.p; C.trolley.position.x = S.x.p; C.hook.position.copy(S.P); C.hook.rotation.set(S.thz * .6, 0, -S.thx * .6);
         ropes.forEach((q, i) => { const a = i & 1 ? 1 : -1, c = i & 2 ? 1 : -1; q.set(S.x.p + a * 1.8, 39.2, S.z.p + c * 1.44, S.P.x + a * .9, S.P.y + 2.1, S.P.z + c * 1.2); });
@@ -381,8 +399,8 @@ window.CRANES = (() => {
     world: gantryWorld,
     reset(S, W) { S.d = { i: 0, items: W.targets.map((t, i) => ({ px: t.x, py: t.y, pz: t.z, m: [24, 30.4, 18][i] })), tz: 60, want: 60, err: [], out: 0 }; },
     mass(S) { return S.load ? S.d.items[S.d.i].m : 0; },
-    box(S) { return S.load ? { off: CH, hw: CW / 2 - .2, hd: CL / 2 - .25 } : { off: 0, hw: CW / 2 - .2, hd: CL / 2 - .25 }; },
-    obs(S, W) { const D = S.d, a = W.hold.concat(W.portal); D.items.forEach((o, i) => { if (!(S.load && i === D.i) && !o.gone) a.push(box(o.px, o.pz, CW, CL, o.py + CH)); }); if (!D.out) a.push(box(-8, D.tz, 2.4, 12.6, 1.5), box(-8, D.tz - 8, 2.4, 2.2, 3.1)); a.push({ x0: 6, x1: 40, z0: -75, z1: 75, top: 7 }); return a; },
+    box(S) { const k = { n: 'スプレッダ', y0: 0, y1: 2.4, hw: CW / 2 - .1, hd: CL / 2 - .15 }; return S.load ? { off: CH, parts: [{ ...k, n: 'コンテナ', y0: -CH, y1: 0 }, k] } : { off: 0, parts: [k] }; },
+    obs(S, W) { const D = S.d, a = W.hold.concat(frameBoxes(S.z.p, -24, 9, 13, 40)); D.items.forEach((o, i) => { if (!(S.load && i === D.i) && !o.gone) a.push(box(o.px, o.pz, CW - .2, CL - .3, o.py + CH, o.py, '別のコンテナ')); }); a.push(box(-8, D.tz, 2.4, 12.6, 1.5, 0, 'シャーシ'), box(-8, D.tz - 8, 2.4, 2.3, 3.1, 0, 'トラクタの運転台')); return a; },
     tick(S, dt) {
       const D = S.d, o = D.items[D.i];
       if (S.load) { o.px = S.P.x; o.pz = S.P.z; o.py = S.P.y - CH; D.want = S.z.p; D.out = 0; }
@@ -465,8 +483,9 @@ window.CRANES = (() => {
     const flow = make(b => { for (let z = 0; z < 24; z++) b.add(M.ore, new T.SphereGeometry(.55, 8, 5, 0, 6.283, 0, 1.57), 0, 0, -z * 1.1); }); W.add(flow);
     const hm = C.hook.userData.pose;
     return {
-      scene: W, C, mk: mk1, portal: [box(0, 0, 1.2, 200, 11), box(-18, 0, 1.3, 200, 11)],
-      solid: [{ x0: 6.5, x1: 11.6, z0: -75, z1: 75, top: 6 }, { x0: 32.4, x1: 37.5, z0: -75, z1: 75, top: 6 }, { x0: 11.6, x1: 32.4, z0: -75, z1: -10, top: 6.6 }, { x0: 11.6, x1: 32.4, z0: 10, z1: 75, top: 6.6 }],
+      scene: W, C, mk: mk1,
+      solid: [box(9, 0, 5, 150, 5, -30, '甲板'), box(35, 0, 5, 150, 5, -30, '甲板'), box(22, -42.75, 21, 64.5, 5, -30, '甲板'), box(22, 42.75, 21, 64.5, 5, -30, '甲板'),
+        ...[-1, 1].flatMap(s => [box(22, s * 10.25, 21, .5, 6.4, 4.8, 'ハッチの縁'), box(22 + s * 10.25, 0, .5, 21, 6.4, 4.8, 'ハッチの縁'), box(22, s * 23, 21.6, 17.2, 6.7, 5, 'ハッチカバー')]), box(HX, 0, 2.2, 150, 3.85, 3.4, 'ベルトコンベヤ')],
       syncHeap(h) { const p = geo.attributes.position; for (let i = 0; i < N * N; i++) p.setY(i, h[i]); p.needsUpdate = true; geo.computeVertexNormals(); },
       draw(S, dt) {
         const D = S.d; C.bridge.position.z = S.z.p; C.trolley.position.x = S.x.p; const o = S.aux.p, uy = hm(o, D.load / CAP);
@@ -496,11 +515,13 @@ window.CRANES = (() => {
     world: unloaderWorld,
     reset(S) { const h = new Float32Array(N * N), r = rng(3); for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const x = (i / (N - 1) - .5) * 2, z = (j / (N - 1) - .5) * 2; h[j * N + i] = 1.6 - 2.4 * (x * x + z * z) + .9 * Math.sin(x * 4 + 1) * Math.cos(z * 3) + (r() - .5) * .25; } S.d = { h, dirty: 1, load: 0, hop: 0, sum: 0, spill: 0, drop: 0, cyc: 0, bite: 0, prev: 1 }; S.aux.p = 1; },
     mass(S) { return S.d.load; },
-    box() { return { off: 0, hw: 1.2, hd: 1.4 }; },
+    box() { return { off: 0, parts: [{ n: 'グラブ', y0: 0, y1: 3.2, hw: 2.5, hd: 1.75 }, { n: 'グラブの上部', y0: 3.2, y1: 6.8, hw: 1, hd: 1.6 }] }; },
     obs(S, W) {
-      const D = S.d, a = W.solid.concat(W.portal), P = S.P, z = S.z.p;
-      for (const s of [-1, 1]) a.push(box(HX, z + s * 3.85, 8, .3, 17.9), box(HX + s * 3.85, z, .3, 8, 17.9)); a.push(box(HX, z, 7, 7, 12 + D.hop / 60 * 4));
-      if (P.x > HO.x0 - .5 && P.x < HO.x1 + .5 && Math.abs(P.z) < 10.4) a.push({ x0: HO.x0, x1: HO.x1, z0: -10, z1: 10, top: ht(D.h, P.x, P.z) - .35, soft: 1 }); return a;
+      const D = S.d, a = W.solid.concat(frameBoxes(S.z.p, -18, 8.5, 10, 36)), P = S.P, z = S.z.p;
+      for (const [y0, top, h] of [[15.5, 17.85, 3.8], [13.5, 15.5, 2.9], [11.5, 13.5, 2]]) for (const s of [-1, 1]) a.push(box(HX, z + s * h, h * 2 + .3, .3, top, y0, 'ホッパ', 1), box(HX + s * h, z, .3, h * 2, top, y0, 'ホッパ', 1));
+      for (const s of [-1, 1]) a.push(box(HX + s * 4, z, 1, 17, 11.5, 10.5, 'ホッパの受け桁', 1));
+      a.push({ ...box(HX, z, 6, 6, 12 + D.hop / 60 * 4, 10.5, 'ホッパの中', 1) }, box(2.6, z + 6.2, 2.4, 2.4, 31.4, 28.6, '運転室', 1));
+      if (P.x > HO.x0 - .5 && P.x < HO.x1 + .5 && Math.abs(P.z) < 10.4) a.push({ x0: HO.x0, x1: HO.x1, z0: -10, z1: 10, y0: -30, top: ht(D.h, P.x, P.z) - .35, soft: 1, n: '鉱石の山' }); return a;
     },
     tick(S, dt) {
       const D = S.d, o = S.aux.p, P = S.P; D.drop = 0; D.out = 5.5; const q = Math.min(D.hop, D.out * dt); D.hop -= q;

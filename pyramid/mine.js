@@ -3,17 +3,17 @@ export const MY = -60;
 export async function loadMine({ THREE, geometry, material, MAT, G, cam }) {
   const { sin, cos, max, min, hypot, random } = Math, ss = (a, b, x) => { x = min(1, max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); };
   const r = await fetch('mine.json'); if (!r.ok) throw Error('mine ' + r.status); const REC = await r.json();
-  const g = new THREE.Group(), pair = new THREE.Group(); g.position.y = MY; g.visible = false; let D;
-  const mats = { rock: material('rock', { bump: .06 }), relic: material('prop', { bump: .012 }), felt: MAT.felt, gloss: MAT.gloss, glass: new THREE.MeshBasicMaterial({ color: new THREE.Color(3.2, 1.75, .62) }) };
-  for (const q of REC) if (q.type === 'mesh') { const m = new THREE.Mesh(geometry(q), mats[q.kind]); m.name = q.name; m.castShadow = q.kind !== 'glass' && q.kind !== 'rock'; m.receiveShadow = q.kind !== 'glass'; (q.name.startsWith('M_') ? pair : g).add(m); } else D = q;
+  const g = new THREE.Group(), pair = new THREE.Group(); g.position.y = MY; g.visible = false; let D; const parts = {}, SOLO = ['door', 'chest', 'lid', 'rubble', 'lantern', 'lampglass'];
+  const mats = { rock: material('rock', { bump: .06 }), relic: material('prop', { bump: .012 }), stone: MAT.stone, crystal: material('crystal', { bump: 0 }), felt: MAT.felt, gloss: MAT.gloss, glass: new THREE.MeshBasicMaterial({ color: new THREE.Color(3.2, 1.75, .62) }) };
+  for (const q of REC) if (q.type === 'mesh') { const geo = parts[q.name] = geometry(q); if (SOLO.includes(q.name)) continue; const m = new THREE.Mesh(geo, mats[q.kind]); m.name = q.name; m.castShadow = q.kind !== 'glass' && q.kind !== 'rock'; m.receiveShadow = q.kind !== 'glass'; (q.name.startsWith('M_') ? pair : g).add(m); } else D = q;
+  { const M = new THREE.Matrix4(); for (const [k, mt] of [['lantern', mats.relic], ['lampglass', mats.glass]]) { const l = new THREE.InstancedMesh(parts[k], mt, D.lan.length); D.lan.forEach((p, i) => l.setMatrixAt(i, M.makeTranslation(p[0], p[1] - .20, p[2]))); l.frustumCulled = false; g.add(l); } }
   pair.scale.setScalar(.56); pair.position.set(-.42, .19, -9); pair.rotation.y = -.24; g.add(pair);
   // ランタン: 近くの4つだけを本物の光源にする。イルカのそばの1つは影つき
-  const pool = [...Array(4)].map(() => new THREE.PointLight(0xffb468, 0, 14, 1.45)), key = new THREE.PointLight(0xffb670, 0, 16, 1.4), blue = new THREE.PointLight(0x7fb4ff, 0, 16, 1.3), lights = [...pool, key, blue];
+  const pool = [...Array(4)].map(() => new THREE.PointLight(0xffb468, 0, 17, 1.4)), key = new THREE.PointLight(0xffb670, 0, 16, 1.4), blue = new THREE.PointLight(0x7fb4ff, 0, 22, 1.25), lights = [...pool, key, blue];
   key.castShadow = true; key.shadow.mapSize.set(1024, 1024); key.shadow.camera.near = .3; key.shadow.camera.far = 15; key.shadow.autoUpdate = false; key.shadow.normalBias = .03; key.shadow.bias = -.002; key.shadow.radius = 3;
   g.add(...lights); const K0 = D.lan.reduce((b, p, i) => hypot(p[0] + .42, p[2] + 11.5) < hypot(D.lan[b][0] + .42, D.lan[b][2] + 11.5) ? i : b, 0); key.position.set(D.lan[K0][0] + .34, D.lan[K0][1] + .02, D.lan[K0][2] + .34);
-  const GL = [[0, 2.0, 3.6, 0xcfe0ff, 9], [.2, 1.9, -19.5, 0x6f9fe8, 8], [3, 4.2, -44.6, 0x9cc0ff, 13], [29.2, 1.5, -36.6, 0x46d8d0, 16]];
+  const PX = { value: 700 }, GL = [[0, 2.0, 3.6, 0xcfe0ff, 9], [.2, 1.9, -19.5, 0x6f9fe8, 8], [3, 4.2, -44.6, 0x9cc0ff, 13], [29.2, 1.5, -36.6, 0x46d8d0, 18], [52, 2.6, -48, 0xa27bff, 22], [3, 5.2, -74, 0xa9bfe8, 62]];
   const pts = (arr, vs, fs, blend = THREE.AdditiveBlending) => { const b = new THREE.BufferGeometry(); b.setAttribute('position', new THREE.Float32BufferAttribute(arr, 3)); const p = new THREE.Points(b, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: blend, uniforms: { uT: G.uT, px: PX, c0: { value: cam.position } }, vertexShader: 'uniform float uT,px;uniform vec3 c0;varying float b;' + vs, fragmentShader: 'varying float b;' + fs })); p.frustumCulled = false; g.add(p); return p; };
-  const PX = { value: 700 };
   pts(D.lan.flat(), 'void main(){b=.9+.1*sin(uT*9.+position.x*5.)*sin(uT*5.3+position.z);vec4 m=modelViewMatrix*vec4(position,1.);b*=exp(m.z*.05);m.z+=.16;gl_PointSize=min(px*1.5/-m.z,900.);gl_Position=projectionMatrix*m;}', 'void main(){float d=length(gl_PointCoord-.5)*2.;gl_FragColor=vec4(vec3(1.,.60,.24)*(exp(-d*d*38.)*1.3+exp(-d*5.)*.42)*b*smoothstep(1.,.6,d),1.);}');
   { const a = []; for (let i = 0; i < 320; i++) a.push(random() * 14, random() * 2.8, random() * 14); // 灯りに舞う炭塵
     pts(a, 'void main(){vec3 p=position;p.x+=sin(uT*.13+p.z*3.)*.6;p.z+=cos(uT*.11+p.x*2.)*.6;p.y=mod(p.y-uT*.025+sin(uT*.2+p.x)*.2,2.8);vec2 o=mod(p.xz-c0.xz,14.)-7.;p.xz=c0.xz+o;b=(.5+.5*sin(uT*.7+position.x*9.))*smoothstep(7.,4.,length(o));vec4 m=modelViewMatrix*vec4(p,1.);gl_PointSize=clamp(px*.018/-m.z,1.,7.);gl_Position=projectionMatrix*m;}', 'void main(){float d=length(gl_PointCoord-.5)*2.;gl_FragColor=vec4(vec3(1.,.72,.42)*.34*b*smoothstep(1.,.1,d),1.);}'); }
@@ -24,7 +24,7 @@ export async function loadMine({ THREE, geometry, material, MAT, G, cam }) {
   #include <colorspace_fragment>
   }` })); water.position.set(lx, -.15, lz); g.add(water);
   const beam = (geo, x, y, z, col, fs) => { const m = new THREE.Mesh(geo, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: { uT: G.uT, uN: G.uN, c: { value: new THREE.Color(col) } }, vertexShader: 'varying vec2 u;void main(){u=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: 'varying vec2 u;uniform vec3 c;uniform float uT;uniform sampler2D uN;void main(){' + fs + '}' })); m.position.set(x, y, z); g.add(m); return m; };
-  beam(new THREE.PlaneGeometry(5.2, 4.2), 0, 1.75, 7.7, 0xdfeaff, 'vec2 p=(u-vec2(.5,.56))*vec2(2.1,2.);float d=length(p);gl_FragColor=vec4(c*(exp(-d*d*3.2)*2.6),1.);');
+  beam(new THREE.PlaneGeometry(7, 5), 0, 2.0, 7.7, 0xdfeaff, 'vec2 p=(u-vec2(.5,.56))*vec2(2.1,2.);float d=length(p);gl_FragColor=vec4(c*(exp(-d*d*3.2)*2.6),1.);');
   for (const k of [1, .62]) beam(new THREE.CylinderGeometry(1.1 * k, 1.75 * k, 13, 24, 1, true), 3, 7.4, -46, 0xa9c8ff, 'float n=texture2D(uN,vec2(u.x*2.,u.y*.12+uT*.006)).r;gl_FragColor=vec4(c*(.04+.16*n*n)*smoothstep(0.,.35,u.y)*(.4+.6*u.y),1.);');
   // 歩ける範囲
   const w2 = (x, z, s) => { const [ax, az, bx, bz, w0, w1] = s, dx = bx - ax, dz = bz - az, t = min(1, max(0, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz))); return w0 + (w1 - w0) * t - hypot(x - ax - t * dx, z - az - t * dz); };
@@ -32,9 +32,9 @@ export async function loadMine({ THREE, geometry, material, MAT, G, cam }) {
   const keep = P => { for (let k = 0; k < 5; k++) { const d = net(P.x, P.z); if (d >= .5) break; const e = .06, gx = net(P.x + e, P.z) - net(P.x - e, P.z), gz = net(P.x, P.z + e) - net(P.x, P.z - e), l = hypot(gx, gz) || 1; P.x += gx / l * (.5 - d); P.z += gz / l * (.5 - d); } const dx = P.x - lx, dz = P.z - lz, r = hypot(dx, dz); if (r < lr + .1 && r > .01) { P.x = lx + dx / r * (lr + .1); P.z = lz + dz / r * (lr + .1); } };
   const c1 = new THREE.Color(); const update = (P, T, h) => {
     PX.value = h * .95; const near = D.lan.map((p, i) => [hypot(p[0] - P.x, p[2] - P.z), p, i]).filter(q => q[2] !== K0).sort((a, b) => a[0] - b[0]), fl = i => .93 + .07 * sin(T * 8.7 + i * 5) * sin(T * 5.1 + i * 3);
-    pool.forEach((l, i) => { const [d, p, k] = near[i]; l.position.set(p[0], p[1], p[2]); l.intensity = 8.5 * fl(k) * (1 - ss(10, 17, d)) * ss(0, 1.5, near[4][0] - d + .6); });
-    key.intensity = 15 * fl(K0) * (1 - ss(17, 24, hypot(P.x - key.position.x, P.z - key.position.z)));
-    let b = GL[0], bd = 1e9; for (const q of GL) { const d = hypot(q[0] - P.x, q[2] - P.z); if (d < bd) { bd = d; b = q; } } blue.position.set(b[0], b[1], b[2]); blue.color.copy(c1.set(b[3])); blue.intensity = b[4] * (1 - ss(13, 18, bd));
+    pool.forEach((l, i) => { const [d, p, k] = near[i]; l.position.set(p[0], p[1], p[2]); l.intensity = 13 * fl(k) * (1 - ss(13, 21, d)) * ss(0, 1.5, near[4][0] - d + .6); });
+    key.intensity = 17 * fl(K0) * (1 - ss(17, 24, hypot(P.x - key.position.x, P.z - key.position.z)));
+    let b = GL[0], bd = 1e9; for (const q of GL) { const d = hypot(q[0] - P.x, q[2] - P.z); if (d < bd) { bd = d; b = q; } } blue.position.set(b[0], b[1], b[2]); blue.color.copy(c1.set(b[3])); blue.intensity = b[4] * (1 - ss(14, 21, bd));
   };
-  return { g, pair, D, lights, key, net, keep, update };
+  return { g, pair, D, parts, mats, PX, lights, key, net, keep, update };
 }
