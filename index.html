@@ -4,13 +4,13 @@
 <meta charset="utf-8">
 <meta name="google-site-verification" content="V5xzvSr1jmgHQ0udb3DP664GzhBdBlu8-7jejgBNCsk" />
 <title>Shimoiruca シミュレータ</title>
-<meta name="claude:search" content="ブラウザで動く自作ゲームとシミュレータを集めた日本語のポータルサイト。電気機関車、クレーン、苔のピラミッド、吊り橋、炭鉱、水車発電機、無効電力、ポンプ、チョッパ回路の画面写真が白地に並び、押すと作品が開く。種類での絞り込みと、作品リンクのコピーができる。Game portal, simulator collection, portfolio.">
-<meta name="description" content="電気機関車やクレーンの運転、苔のピラミッド散策、タコマナロウズ橋、三池炭鉱、発電機や電気回路。ブラウザで動く自作のゲームとシミュレータを集めたサイトです。">
+<meta name="claude:search" content="ブラウザで動く自作ゲームとシミュレータを集めた日本語のポータルサイト。クレーン、吊り橋、炭鉱、水車発電機、無効電力、ポンプ、チョッパ回路の画面写真が白地に並び、押すと作品が開く。種類での絞り込みと、作品リンクのコピーができる。Game portal, simulator collection, portfolio.">
+<meta name="description" content="クレーンの運転、タコマナロウズ橋、三池炭鉱、発電機や電気回路。ブラウザで動く自作のゲームとシミュレータを集めたサイトです。">
 <link rel="canonical" href="https://shimoiruca.github.io/">
 <meta property="og:title" content="Shimoiruca シミュレータ">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://shimoiruca.github.io/">
-<meta property="og:image" content="https://shimoiruca.github.io/img/densha.jpg">
+<meta property="og:image" content="https://shimoiruca.github.io/img/crane.jpg">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&display=swap">
 <style>
@@ -52,9 +52,7 @@ footer{border-top:1px solid var(--line);padding-block:24px 48px;font-size:14px;c
 /* 作品を足すときは、この配列に1件加え、800×500の画面写真を img/ に置きます。 */
 const S='https://shimoiruca.github.io/';
 const works=[
-{img:'densha',url:'densha/',name:'峠から港へ 電気機関車',tag:['play'],text:'電気機関車を運転して終着駅へ。山岳、渓谷、大都会など7つのルートを走ります。'},
 {img:'crane',url:'crane/',name:'クレーン運転シミュレータ',tag:['play','machine'],text:'4種類のクレーンを運転し、荷の揺れを抑えて運びます。部品の分解図と解説もあります。'},
-{img:'pyramid',url:'pyramid/',name:'苔のピラミッド散策',tag:['play'],text:'密林に眠る石のピラミッドを歩き、地下の炭坑で宝箱を探します。'},
 {img:'tacoma',url:'Tacoma-narrows/',name:'タコマナロウズ橋シミュレータ',tag:['play','machine'],text:'1940年に風で落ちた吊り橋。風速や桁の形を変えて、崩壊までを再現します。'},
 {img:'miike',url:'miike/',name:'三池炭鉱 3Dシミュレーター',tag:['play'],text:'昭和10年代ごろの炭鉱町を歩く想像復元。地下264mの坑内へも降りられます。'},
 {img:'generator',url:'synchronous-generator/',name:'同期発電機（水力発電）の学習室',tag:['elec','machine'],text:'水車発電機の断面モデル、励磁と調速機のシミュレータ、電験の問題で学びます。'},
