@@ -31,4 +31,8 @@ python3 -m http.server 8000
 
 個人の学習用に簡略化した内容です。オムロン株式会社、三菱電機株式会社などの各社とは関係ありません。実際の整定、試験、点検は、最新の取扱説明書、職場の作業基準、電気主任技術者の指示、電力会社との協議に従ってください。
 
+来訪者番号は、外部の無料カウンター [Abacus](https://v2.jasoncameron.dev/abacus/) で、ブラウザごとに1回だけ数えます。
+
+関連サイト：[同期発電機（水力発電）](https://shimoiruca.github.io/synchronous-generator/)
+
 3D表示には [three.js](https://threejs.org/)（MITライセンス）を使っています。

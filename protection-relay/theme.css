@@ -113,3 +113,7 @@ button.main:hover:not(:disabled),#guide #next:hover:not(:disabled){background:li
 .cv2{display:grid;grid-template-columns:1fr 1fr;gap:20px 28px;align-items:start}.cv h3{color:var(--flag)}.cvr{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:#35311a;border:1px solid #35311a;margin:10px 0}.cvr div{background:#0d0c07;padding:8px 10px}.cvr small{display:block;font-size:13px}.cvr b{color:var(--flag);font-size:16px}.cv .dfv{font-size:15px;min-height:9em}.cv .dfv b{font-size:16px}.ngt{color:#ff8a7c}
 .cvf{stroke-dasharray:8 10;animation:cvf .7s linear infinite;filter:drop-shadow(0 0 3px #ffe81f88)}@keyframes cvf{to{stroke-dashoffset:-18}}.cvs{animation:cvs .18s steps(2) infinite}@keyframes cvs{50%{opacity:.15}}
 @media(max-width:860px){.cv2{grid-template-columns:minmax(0,1fr)}.cv .dfv{min-height:0}}
+
+/* 時刻と来訪者番号 */
+#st{display:flex;flex-wrap:wrap;gap:2px 16px;font-size:13px;line-height:1.5;color:#bdb9a2;font-variant-numeric:tabular-nums}#st b{font-family:var(--mono);color:var(--flag);text-shadow:var(--glow)}.bar #st{margin-left:auto}#home #st{margin:12px 0 4px;font-size:14px}
+@media(max-width:860px){.bar #st{font-size:11.5px;flex-direction:column;align-items:flex-end;gap:0}}
