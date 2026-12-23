@@ -141,7 +141,7 @@ function makeMods(dia) {
 const heat = (S, q, i, dt) => { S['th' + q] += (i * i - S['th' + q]) * dt * (i > 3 ? 1 : i ? 12 : 45) / 300; if (S['th' + q] >= TRIP && !S['trip' + q]) { S['trip' + q] = true; S['th' + q] = TRIP; } };
 
 /* ================= 進行 ================= */
-const MC = {}, GROUP = { sequence: ['sequence', 'jetpump', 'compressor', 'oilpump', 'cooling', 'stardelta', 'gatehoist', 'unit', 'genset'], control: ['dc', 'antipump', 'dsorder', 'lockout', 'ac', 'alarm'], trouble: ['trouble', 'trouble-dc', 'trouble-unit'] };
+const MC = {}, GROUP = { sequence: ['sequence', 'jetpump', 'compressor', 'oilpump', 'cooling', 'stardelta', 'gatehoist', 'unit', 'genset'], control: ['dc', 'antipump', 'dsorder', 'lockout', 'genprot', 'ac', 'alarm'], trouble: ['trouble', 'trouble-dc', 'trouble-unit'] };
 const three3 = () => three[m.base || m.id];
 let m = null, S = null, net = null, rel = '*', wait = {}, V = null, three = {}, cam = [0, 0, 0, 38, .12, .2], goal = [...cam], hot = [], pick = null, tab = null, si = 0, frozen = false, snaps = [], hist = [], tNow = 0, press = 0, held = null, note = '', prog = {};
 const can = k => rel === '*' || rel.split(' ').includes(k), CAMS = { all: [0, 0, 0, 38, .12, .2], panel: [7, -.2, 0, 24, .22, .1], left: [-6.5, -.3, 0, 23, .18, .16] };
@@ -311,11 +311,11 @@ function show(id) {
   const ac = $('#smach a[aria-current]'); $('#smach').scrollLeft = ac.offsetLeft - $('#smach').offsetLeft - 40;
 }
 /* 状態の変化を見て、接点・遮断器・モータの音を鳴らす */
-let sp = null; const SW = { p: 'lever', pw: 'lever', ac: 'lever', bat: 'lever', COS: 'button', flt: 'button', TST: 'button', RST: 'button', STP: 'button', ON: 'button', OFF: 'button', CI: 'button', CO: 'button', S1: 'button', SP: 'button', BR: 'cb', BG: 'cb', DA: 'cb', DB: 'cb', ES: 'cb', burn: 'trip', OP: 'button', CL: 'button', ST: 'button', lo: 'relay', lc: 'relay', to: 'trip', tc: 'trip', T1: 'relay', RE: 'relay', R48: 'relay', T27: 'relay', T84: 'relay', S88: 'mc', SG: 'button', RST: 'button', XJ: 'relay', ac: 'lever', E5: 'lever', cov: 'button', R51: 'relay', R87: 'relay', R64: 'relay', fQL: 'relay', R86: 'mc', F41: 'cb', noY: 'button', f87: 'trip', trip: 'trip', trip1: 'trip', trip2: 'trip', F: 'trip', CB: 'cb' };
+let sp = null; const SW = { p: 'lever', pw: 'lever', ac: 'lever', bat: 'lever', COS: 'button', flt: 'button', TST: 'button', RST: 'button', STP: 'button', ON: 'button', OFF: 'button', CI: 'button', CO: 'button', S1: 'button', SP: 'button', BR: 'cb', BG: 'cb', DA: 'cb', DB: 'cb', ES: 'cb', burn: 'trip', R861: 'trip', R862: 'trip', OP: 'button', CL: 'button', ST: 'button', lo: 'relay', lc: 'relay', to: 'trip', tc: 'trip', T1: 'relay', RE: 'relay', R48: 'relay', T27: 'relay', T84: 'relay', S88: 'mc', SG: 'button', RST: 'button', XJ: 'relay', ac: 'lever', E5: 'lever', cov: 'button', R51: 'relay', R87: 'relay', R64: 'relay', fQL: 'relay', R86: 'mc', F41: 'cb', noY: 'button', f87: 'trip', trip: 'trip', trip1: 'trip', trip2: 'trip', F: 'trip', CB: 'cb' };
 function sounds() {
   const now = {}; m.relays.forEach(r => now[r.k] = [/^MC/.test(r.k) ? 'mc' : 'relay', S[r.k]]); for (const k in SW) if (k in S) now[k] = [SW[k], S[k]];
   if (sp) for (const k in now) if (sp[k] && sp[k][1] !== now[k][1]) { const [t, v] = now[k]; Snd.play(/^(mc|relay|cb)$/.test(t) ? t + (v ? 'On' : 'Off') : t); } sp = now;
-  const on = net.on; Snd.loops({ hum: !!S.stall, motor: m.id === 'lockout' || m.id === 'unit' || m.base === 'unit' || m.id === 'genset' ? S.n > .3 : !S.stall && m.live(S) && m.relays.some(r => /^MC/.test(r.k) && S[r.k]), bz: on.BZ, bell: on.BL });
+  const on = net.on; Snd.loops({ hum: !!S.stall, motor: m.id === 'lockout' || m.id === 'genprot' || m.id === 'unit' || m.base === 'unit' || m.id === 'genset' ? S.n > .3 : !S.stall && m.live(S) && m.relays.some(r => /^MC/.test(r.k) && S[r.k]), bz: on.BZ, bell: on.BL });
 }
 let last = 0, run = false; const loop = t => { requestAnimationFrame(loop); const dt = Math.min(.05, (t - last) / 1000); last = t; if (m && !$('#sequence').hidden && !window.__pause) { frame(dt); sounds(); } };
 $$('#cmp tbody tr').forEach(r => ['比べる点', '直流', '交流'].forEach((t, i) => r.cells[i].dataset.l = t));
