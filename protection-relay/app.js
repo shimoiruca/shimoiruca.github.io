@@ -299,7 +299,7 @@ function route() {
   $('#mbar').hidden = tab !== 'models'; $$('nav a').forEach(a => a.dataset.t === (seq ? SeqPage.group(h) : tab === 'ctq' ? 'trouble' : tab) ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
   if (tab === 'models') load(INFO[h] ? h : id || 'hinge'); else tm.length && tab !== 'system' && (tm.forEach(clearTimeout), ran = false);
   if (tab === 'system' && !ran) { ran = true; runFault(); }
-  if (seq) SeqPage.show(h); if (tab === 'test') TestPage.show(h === 'ctvt' ? 'cv' : ''); if (h === 'diff') $('#csel [data-v=df]').click(); if (tab === 'ctq') { $('#cts').innerHTML = [['trouble', SeqPage.MC.trouble.name], ['trouble-dc', SeqPage.MC['trouble-dc'].name], ['ctq', '87のCT回路']].map(([i, n]) => `<a href="#${i}"${i === 'ctq' ? ' aria-current="true"' : ''}>${n}</a>`).join(''); CtQuiz.show(); }
+  if (seq) SeqPage.show(h); if (tab === 'test') TestPage.show(h === 'ctvt' ? 'cv' : ''); if (h === 'diff') $('#csel [data-v=df]').click(); if (tab === 'ctq') { $('#cts').innerHTML = [['trouble', SeqPage.MC.trouble.name], ['trouble-dc', SeqPage.MC['trouble-dc'].name], ['trouble-unit', SeqPage.MC['trouble-unit'].name], ['ctq', '87のCT回路']].map(([i, n]) => `<a href="#${i}"${i === 'ctq' ? ' aria-current="true"' : ''}>${n}</a>`).join(''); CtQuiz.show(); }
   scrollTo(0, 0);
 }
 addEventListener('hashchange', route); route();

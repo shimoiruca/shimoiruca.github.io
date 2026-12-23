@@ -120,3 +120,5 @@ button.main:hover:not(:disabled),#guide #next:hover:not(:disabled){background:li
 
 #dsc.tall{max-height:min(78vh,860px);overflow-y:auto;border:1px solid #35311a;border-radius:3px;scrollbar-color:#776c12 #0b0b07}#dsc.tall #dia{border:0}@media(max-width:860px){#dsc.tall{max-height:62vh}}
 #dia #sc-RL.lit .load{fill:#f0483a}
+
+#dia.blind #sc-R4 .load,#dia.blind #sc-R5 .load,#dia.blind #sc-W88 .load,#dia.blind #sc-VO .load,#dia.blind #sc-GS .load,#dia.blind #sc-C41 .load,#dia.blind #sc-GP .load,#dia.blind #sc-T41 .load,#dia.blind #sc-B75 .load,#dia.blind #sc-VC .load,#dia.blind #sc-T48 .load{fill:var(--card);filter:none}#dia.blind #sc-R4 text.in,#dia.blind #sc-R5 text.in,#dia.blind #sc-W88 text.in,#dia.blind #sc-C41 text.in,#dia.blind #sc-T41 text.in,#dia.blind #sc-T48 text.in{fill:var(--ink)}
