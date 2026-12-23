@@ -234,7 +234,7 @@ function dgDraw() {
 $('#oc').addEventListener('input', ocDraw); $('#dg').addEventListener('input', dgDraw);
 $('#dgin').onclick = () => { $('#gi').value = 80; $('#gv').value = 60; $('#gp').value = 90; dgDraw(); };
 $('#dgout').onclick = () => { $('#gi').value = 30; $('#gv').value = 60; $('#gp').value = -90; dgDraw(); };
-$('#csel').onclick = e => { const v = e.target.dataset.v; if (!v) return; press($$('#csel button'), e.target); $('#oc').hidden = v !== 'oc'; $('#dg').hidden = v !== 'dg'; $('#df').hidden = v !== 'df'; if (v === 'df') DiffPage.show(); ocDraw(); dgDraw(); };
+$('#csel').onclick = e => { const v = e.target.dataset.v; if (!v) return; press($$('#csel button'), e.target); $('#oc').hidden = v !== 'oc'; $('#dg').hidden = v !== 'dg'; $('#df').hidden = v !== 'df'; $('#co').hidden = v !== 'co'; if (v === 'co') CoordPage.show(); if (v === 'df') DiffPage.show(); ocDraw(); dgDraw(); };
 new ResizeObserver(() => { ocDraw(); dgDraw(); }).observe($('#curves'));
 
 /* ================= 種類一覧 ================= */
@@ -289,6 +289,7 @@ const Q = [
   ['送電線の1相が切れて46（逆相過電流）が動作しました。発電機のどこを守っている？', ['固定子の中性点', '水車のガイドベーン', '回転子の表面'], 2, '逆相電流は、逆向きに回る磁界を作ります。回転子の表面に渦電流が流れ、短い時間で過熱します。', 'genprot'],
   ['落雷で切れた送電線を、すぐに入れ直さず少し待つのはなぜ？', ['遮断器のコイルが冷えるのを待つため', 'アークの跡のイオンが散るのを待つため', '雷雲が線路から離れるのを待つため'], 1, 'イオンが残っているうちに電気を送ると、同じ所でもう一度アークが出て、再閉路に失敗します。', 'reclose'],
   ['再閉路の前に、構内の発電機を線路から切り離しておくのはなぜ？', ['発電機の燃料を節約し、長く運転を続けるため', '27が動作しても、停電警報を鳴らさないため', 'ずれた位相でつながり、発電機が壊れるのを防ぐため'], 2, '停電中に発電機の位相は電力会社とずれていきます。そのまま52が入ると、大きな電流と力がかかります。', 'reclose'],
+  ['構内フィーダの短絡で、受電のOCRも同時に切れてしまいます。正しい直し方は？', ['受電の動作を、フィーダより0.3秒以上遅くする', '構内フィーダの動作を、受電より0.3秒以上遅くする', '受電の瞬時電流を、最大負荷と同じ大きさに下げる'], 0, '事故に近い方を先に切ります。受電を遅らせれば、フィーダだけが切れて、ほかの設備は止まりません。', 'coord'],
   ['直流制御回路で地絡が1か所見つかりました。正しい対応は？', ['大きな電流が流れるので、すぐに全停止させる', '運転を続けながら、早めに場所を探して直す', '非接地なので影響はなく、次の定期点検まで待つ'], 1, '1か所なら動作に影響はありませんが、2か所目が加わると、事故がないのに遮断器が切れることがあります。', 'dc'],
   ['警報停止ボタンを押すと、どうなる？', ['音も表示も消え、記憶が元に戻る', '表示だけが消え、音は鳴り続ける', '音だけが止まり、表示は残り続ける'], 2, '気づいたら音を止め、表示を見ながら調べます。表示は、原因を取り除いて復帰ボタンを押すまで残ります。', 'alarm'],
 ];
@@ -305,12 +306,12 @@ quiz();
 /* ================= ページ切替 ================= */
 let ran = false;
 function route() {
-  const h = location.hash.slice(1), seq = SeqPage.ids.includes(h), tab = seq ? 'sequence' : h === 'diff' ? 'curves' : h === 'ctvt' ? 'test' : ['home', 'test', 'system', 'curves', 'ctq', 'types', 'quiz'].includes(h) ? h : INFO[h] ? 'models' : 'home';
+  const h = location.hash.slice(1), seq = SeqPage.ids.includes(h), tab = seq ? 'sequence' : h === 'diff' || h === 'coord' ? 'curves' : h === 'ctvt' ? 'test' : ['home', 'test', 'system', 'curves', 'ctq', 'types', 'quiz'].includes(h) ? h : INFO[h] ? 'models' : 'home';
   ['home', 'models', 'sequence', 'test', 'system', 'curves', 'ctq', 'types', 'quiz'].forEach(t => $('#' + t).hidden = t !== tab);
   $('#mbar').hidden = tab !== 'models'; $$('nav a').forEach(a => a.dataset.t === (seq ? SeqPage.group(h) : tab === 'ctq' ? 'trouble' : tab) ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
   if (tab === 'models') load(INFO[h] ? h : id || 'hinge'); else tm.length && tab !== 'system' && (tm.forEach(clearTimeout), ran = false);
   if (tab === 'system' && !ran) { ran = true; runFault(); }
-  if (seq) SeqPage.show(h); if (tab === 'test') TestPage.show(h === 'ctvt' ? 'cv' : ''); if (h === 'diff') $('#csel [data-v=df]').click(); if (tab === 'ctq') { $('#cts').innerHTML = [['trouble', SeqPage.MC.trouble.name], ['trouble-dc', SeqPage.MC['trouble-dc'].name], ['trouble-unit', SeqPage.MC['trouble-unit'].name], ['ctq', '87のCT回路']].map(([i, n]) => `<a href="#${i}"${i === 'ctq' ? ' aria-current="true"' : ''}>${n}</a>`).join(''); CtQuiz.show(); }
+  if (seq) SeqPage.show(h); if (tab === 'test') TestPage.show(h === 'ctvt' ? 'cv' : ''); if (h === 'diff') $('#csel [data-v=df]').click(); if (h === 'coord') $('#csel [data-v=co]').click(); if (tab === 'ctq') { $('#cts').innerHTML = [['trouble', SeqPage.MC.trouble.name], ['trouble-dc', SeqPage.MC['trouble-dc'].name], ['trouble-unit', SeqPage.MC['trouble-unit'].name], ['ctq', '87のCT回路']].map(([i, n]) => `<a href="#${i}"${i === 'ctq' ? ' aria-current="true"' : ''}>${n}</a>`).join(''); CtQuiz.show(); }
   scrollTo(0, 0);
 }
 addEventListener('hashchange', route); route();

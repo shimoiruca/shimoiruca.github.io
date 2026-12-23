@@ -127,3 +127,8 @@ button.main:hover:not(:disabled),#guide #next:hover:not(:disabled){background:li
 #nt .gpt{margin:8px 0 16px;color:var(--ink,#f2f2ec)}#nt .gpt th,#nt .gpt td{text-align:left;padding:6px 14px 6px 0}
 @media(max-width:600px){#nt .gpt td{display:grid;grid-template-columns:5.5em minmax(0,1fr);padding:3px 0;border:0}#nt .gpt td::before{content:attr(data-l);position:static;float:none;margin:0;width:auto}}
 @media(min-width:861px){#smach{flex-wrap:wrap}#smach a{padding-inline:9px}}
+
+/* 保護協調の練習 */
+#cosld,#cosvg{display:block;width:100%}#cosld text,#cosvg text{font-size:13px;fill:var(--ink)}#cosld{margin:10px 0 14px}#cosvg{margin-top:14px}.cog2{display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:20px 30px;align-items:start}#com{min-height:8.4em}#cof{display:grid;gap:12px}#cof fieldset{border:1px solid;border-radius:4px;padding:8px 12px 12px;display:grid;gap:8px;min-width:0}#cof legend{font-weight:700;padding:0 6px}#cof p{font-size:14px}#cof select{width:100%;min-width:0}#cor b{font:700 26px var(--mono);color:var(--flag)}#cog{border-color:var(--flag);color:var(--flag);font-weight:700}
+#cos{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:6px}#cos button{display:grid;grid-template-columns:1.6em 1fr;gap:6px;align-items:center;text-align:left;width:100%}#cos small{display:block;color:var(--mut);font-size:13px}#cos button[aria-pressed=true] small{color:inherit}#cos .ok b{color:#5ff0a0}#cos .ng b{color:#ff6a58}
+@media(max-width:860px){.cog2{grid-template-columns:minmax(0,1fr)}#com{min-height:0}}
