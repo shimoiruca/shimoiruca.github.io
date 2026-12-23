@@ -77,7 +77,7 @@
         f.curve.arcLengthDivisions = 120;
       };
       f.step = dt => {
-        im.visible = f.on; if (!f.on) return;
+        im.visible = !!f.on; if (!f.on) return;
         f.phase = (f.phase + dt * f.speed + 1) % 1;
         for (let i = 0; i < n; i++) { f.o.position.copy(f.curve.getPointAt((i / n + f.phase) % 1)); f.o.updateMatrix(); im.setMatrixAt(i, f.o.matrix); }
         im.instanceMatrix.needsUpdate = true;

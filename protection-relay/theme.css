@@ -126,3 +126,4 @@ button.main:hover:not(:disabled),#guide #next:hover:not(:disabled){background:li
 .fr{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;line-height:1.25;margin:0 .25em}.fr span:first-child{border-bottom:1px solid currentColor;padding:0 .3em}.fr span:last-child{padding:0 .3em}
 #nt .gpt{margin:8px 0 16px;color:var(--ink,#f2f2ec)}#nt .gpt th,#nt .gpt td{text-align:left;padding:6px 14px 6px 0}
 @media(max-width:600px){#nt .gpt td{display:grid;grid-template-columns:5.5em minmax(0,1fr);padding:3px 0;border:0}#nt .gpt td::before{content:attr(data-l);position:static;float:none;margin:0;width:auto}}
+@media(min-width:861px){#smach{flex-wrap:wrap}#smach a{padding-inline:9px}}
