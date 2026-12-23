@@ -141,7 +141,7 @@ function makeMods(dia) {
 const heat = (S, q, i, dt) => { S['th' + q] += (i * i - S['th' + q]) * dt * (i > 3 ? 1 : i ? 12 : 45) / 300; if (S['th' + q] >= TRIP && !S['trip' + q]) { S['trip' + q] = true; S['th' + q] = TRIP; } };
 
 /* ================= 進行 ================= */
-const MC = {}, GROUP = { sequence: ['sequence', 'compressor', 'oilpump', 'cooling'], control: ['dc', 'antipump', 'lockout', 'ac', 'alarm'], trouble: ['trouble', 'trouble-dc'] };
+const MC = {}, GROUP = { sequence: ['sequence', 'jetpump', 'compressor', 'oilpump', 'cooling'], control: ['dc', 'antipump', 'lockout', 'ac', 'alarm'], trouble: ['trouble', 'trouble-dc'] };
 const three3 = () => three[m.base || m.id];
 let m = null, S = null, net = null, rel = '*', wait = {}, V = null, three = {}, cam = [0, 0, 0, 38, .12, .2], goal = [...cam], hot = [], pick = null, tab = null, si = 0, frozen = false, snaps = [], hist = [], tNow = 0, press = 0, held = null, note = '', prog = {};
 const can = k => rel === '*' || rel.split(' ').includes(k), CAMS = { all: [0, 0, 0, 38, .12, .2], panel: [7, -.2, 0, 24, .22, .1], left: [-6.5, -.3, 0, 23, .18, .16] };
@@ -309,7 +309,7 @@ function show(id) {
   const ac = $('#smach a[aria-current]'); $('#smach').scrollLeft = ac.offsetLeft - $('#smach').offsetLeft - 40;
 }
 /* 状態の変化を見て、接点・遮断器・モータの音を鳴らす */
-let sp = null; const SW = { p: 'lever', pw: 'lever', ac: 'lever', bat: 'lever', COS: 'button', flt: 'button', TST: 'button', RST: 'button', STP: 'button', ON: 'button', OFF: 'button', CI: 'button', CO: 'button', E5: 'lever', cov: 'button', R51: 'relay', R87: 'relay', R64: 'relay', fQL: 'relay', R86: 'mc', F41: 'cb', noY: 'button', f87: 'trip', trip: 'trip', trip1: 'trip', trip2: 'trip', F: 'trip', CB: 'cb' };
+let sp = null; const SW = { p: 'lever', pw: 'lever', ac: 'lever', bat: 'lever', COS: 'button', flt: 'button', TST: 'button', RST: 'button', STP: 'button', ON: 'button', OFF: 'button', CI: 'button', CO: 'button', XJ: 'relay', ac: 'lever', E5: 'lever', cov: 'button', R51: 'relay', R87: 'relay', R64: 'relay', fQL: 'relay', R86: 'mc', F41: 'cb', noY: 'button', f87: 'trip', trip: 'trip', trip1: 'trip', trip2: 'trip', F: 'trip', CB: 'cb' };
 function sounds() {
   const now = {}; m.relays.forEach(r => now[r.k] = [/^MC/.test(r.k) ? 'mc' : 'relay', S[r.k]]); for (const k in SW) if (k in S) now[k] = [SW[k], S[k]];
   if (sp) for (const k in now) if (sp[k] && sp[k][1] !== now[k][1]) { const [t, v] = now[k]; Snd.play(/^(mc|relay|cb)$/.test(t) ? t + (v ? 'On' : 'Off') : t); } sp = now;
