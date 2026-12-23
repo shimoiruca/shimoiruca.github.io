@@ -399,7 +399,7 @@
   /* =============== 6. 零相電圧検出装置 ZPD =============== */
   function zpd() {
     const k = kit(), { part, flow } = k, xs = [-3.8, 0, 3.8];
-    part('bus', '高圧母線（6.6kV）', '受電した三相の導体。正常なときは、大地に対してどの相も約3,810V（6,600÷√3）です。', [0, 3.4, 0], xs.map((x, i) => box(.9, .3, 9, std(PM[i], .3, .5), x, 5.4, 0)));
+    part('bus', '高圧母線（6.6kV）', '受電した三相の導体。正常なときは、大地に対してどの相も約3,810V（6,600Vの√3分の1）です。', [0, 3.4, 0], xs.map((x, i) => box(.9, .3, 9, std(PM[i], .3, .5), x, 5.4, 0)));
     const sheds = x => { const p = [[.0, 0], [1, 0], [1, .3]]; for (let i = 0; i < 5; i++) p.push([1.5, .55 + i * .82], [1.5, .68 + i * .82], [.95, .98 + i * .82], [.95, 1.2 + i * .82]); p.push([.8, 4.6], [0, 4.6]); return at(new T.Mesh(new T.LatheGeometry(p.map(q => new T.Vector2(...q)), 40), sm), x, .3, 0); };
     const sm = new T.MeshPhysicalMaterial({ color: 0x8c4a2d, transparent: true, opacity: .45, roughness: .25, depthWrite: false, side: T.DoubleSide });
     part('ins', 'がいし形の絶縁外装', '高圧と大地の間を絶縁する外装。ひだは、雨やほこりで汚れても表面を電気が伝いにくいように距離をかせぐためのものです。', [0, 0, 5], xs.map(sheds));
