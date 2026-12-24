@@ -57,10 +57,12 @@
   };
 
   /* モデル1台分の入れ物 */
+  /* 配列で渡した部品も、入れ子をほどいて全部のせる */
+  const add0 = T.Object3D.prototype.add; T.Object3D.prototype.add = function (...o) { for (const x of o.flat(9)) if (x) add0.call(this, x); return this; };
   const kit = () => {
     const root = new T.Group(), parts = [], flows = [];
     const part = (id, name, text, move, ...objs) => {
-      const g = new T.Group(); objs.flat().forEach(o => o && g.add(o));
+      const g = new T.Group(); g.add(objs);
       g.traverse(o => { o.userData.part = id; });
       root.add(g); const p = { id, name, text, move, g }; parts.push(p); return p;
     };
