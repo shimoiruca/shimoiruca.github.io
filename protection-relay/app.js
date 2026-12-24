@@ -307,12 +307,12 @@ quiz();
 /* ================= ページ切替 ================= */
 let ran = false;
 function route() {
-  const h = location.hash.slice(1), seq = SeqPage.ids.includes(h), tab = seq ? 'sequence' : h === 'diff' || h === 'coord' ? 'curves' : h === 'ctvt' ? 'test' : h === 'words' ? 'types' : ['home', 'test', 'system', 'curves', 'ctq', 'types', 'quiz'].includes(h) ? h : INFO[h] ? 'models' : 'home';
-  ['home', 'models', 'sequence', 'test', 'system', 'curves', 'ctq', 'types', 'quiz'].forEach(t => $('#' + t).hidden = t !== tab);
+  const h = location.hash.slice(1), seq = SeqPage.ids.includes(h), tab = seq ? 'sequence' : h === 'diff' || h === 'coord' ? 'curves' : h === 'ctvt' ? 'test' : h === 'words' ? 'types' : h.startsWith('design=') ? 'design' : ['home', 'test', 'system', 'curves', 'ctq', 'design', 'types', 'quiz'].includes(h) ? h : INFO[h] ? 'models' : 'home';
+  ['home', 'models', 'sequence', 'test', 'system', 'curves', 'ctq', 'design', 'types', 'quiz'].forEach(t => $('#' + t).hidden = t !== tab);
   $('#mbar').hidden = tab !== 'models'; $$('nav a').forEach(a => a.dataset.t === (seq ? SeqPage.group(h) : tab === 'ctq' ? 'trouble' : tab) ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
   if (tab === 'models') load(INFO[h] ? h : id || 'hinge'); else tm.length && tab !== 'system' && (tm.forEach(clearTimeout), ran = false);
   if (tab === 'system' && !ran) { ran = true; runFault(); }
-  if (seq) SeqPage.show(h); if (tab === 'test') TestPage.show(h === 'ctvt' ? 'cv' : ''); if (h === 'diff') $('#csel [data-v=df]').click(); if (h === 'coord') $('#csel [data-v=co]').click(); if (tab === 'types') WordsPage.show(h === 'words'); if (tab === 'ctq') { $('#cts').innerHTML = [['trouble', SeqPage.MC.trouble.name], ['trouble-dc', SeqPage.MC['trouble-dc'].name], ['trouble-unit', SeqPage.MC['trouble-unit'].name], ['ctq', '87のCT回路']].map(([i, n]) => `<a href="#${i}"${i === 'ctq' ? ' aria-current="true"' : ''}>${n}</a>`).join(''); CtQuiz.show(); }
+  if (seq) SeqPage.show(h); if (tab === 'test') TestPage.show(h === 'ctvt' ? 'cv' : ''); if (h === 'diff') $('#csel [data-v=df]').click(); if (h === 'coord') $('#csel [data-v=co]').click(); if (tab === 'design') DesignPage.show(h); if (tab === 'types') WordsPage.show(h === 'words'); if (tab === 'ctq') { $('#cts').innerHTML = [['trouble', SeqPage.MC.trouble.name], ['trouble-dc', SeqPage.MC['trouble-dc'].name], ['trouble-unit', SeqPage.MC['trouble-unit'].name], ['ctq', '87のCT回路']].map(([i, n]) => `<a href="#${i}"${i === 'ctq' ? ' aria-current="true"' : ''}>${n}</a>`).join(''); CtQuiz.show(); }
   scrollTo(0, 0);
 }
 addEventListener('hashchange', route); route();
